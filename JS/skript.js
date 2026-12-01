@@ -1,35 +1,35 @@
 /* global bootstrap */
-const suchfeld = document.getElementById('suchfeld');
-const typFilter = document.getElementById('typ-filter');
-const genFilter = document.getElementById('gen-filter');
-const spracheFilter = document.getElementById('sprache-filter');
-const sortierButton = document.getElementById('sortier-button');
-const kartenRaster = document.getElementById('karten-raster');
-const statusMeldung = document.getElementById('status-meldung');
-const trainerFilter = document.getElementById('trainer-filter');
+const suchfeld = document.getElementById('suchfeld'); // Globale Suche
+const typFilter = document.getElementById('typ-filter'); // Typ-Filter
+const genFilter = document.getElementById('gen-filter'); // Generation-Filter
+const spracheFilter = document.getElementById('sprache-filter'); // Sprach-Filter
+const sortierButton = document.getElementById('sortier-button'); // Sortier-Button
+const kartenRaster = document.getElementById('karten-raster'); // Raster-Container
+const statusMeldung = document.getElementById('status-meldung'); // Status-Meldung
+const trainerFilter = document.getElementById('trainer-filter'); // Trainer-Filter
 
-let aktuellePokemonDaten = [];
-let alphabetischSortiert = false;
-let aktuelleSprache = 'de';
+let aktuellePokemonDaten = []; // Globale Suche
+let alphabetischSortiert = false; // Sortier-Button
+let aktuelleSprache = 'de'; // Sprach-Filter
 
-// Lokales Wörterbuch (Index) für die globale Suche (E4 & E8)
-const pokemonLexikon = {
+// Lokales Wörterbuch (Index) für die globale Suche 
+const pokemonLexikon = { // E4: Globale Suche
     "bisasam": 1, "glumanda": 4, "schiggy": 7, "pikachu": 25,
     "garados": 130, "evoli": 133, "mewtu": 150, "nachtara": 197, "lucario": 448,
     "feelinara": 700, "akkup": 736, "donarion": 737, "bauz": 722,
     "felori": 906, "felios": 907, "maskagato": 908, "krokel": 909, "kwaks": 912
-};
+}; // E4: Globale Suche
 
-const typUebersetzung = {
+const typUebersetzung = { // Übersetzungen für die 18 Pokémon-Typen (DE)
     grass: 'Pflanze', fire: 'Feuer', water: 'Wasser', electric: 'Elektro',
     poison: 'Gift', bug: 'Käfer', flying: 'Flug', normal: 'Normal',
     ground: 'Boden', rock: 'Gestein', fighting: 'Kampf', psychic: 'Psycho',
     ghost: 'Geist', ice: 'Eis', dragon: 'Drache', fairy: 'Fee',
     dark: 'Unlicht', steel: 'Stahl'
-};
+}; // Übersetzungen für die 18 Pokémon-Typen (EN)
 
 // Übersetzungen für alternative Pokémon-Formen (DE & EN)
-const formUebersetzung = {
+const formUebersetzung = { // Alternative Formen
     plant:    { de: 'Pflanzenumhang',    en: 'Plant Cloak' },
     sandy:    { de: 'Sandumhang',        en: 'Sandy Cloak' },
     trash:    { de: 'Lumpenumhang',      en: 'Trash Cloak' },
@@ -59,57 +59,57 @@ const formUebersetzung = {
     snowy:    { de: 'Schneeform',        en: 'Snowy Form' },
     male:     { de: 'Männlich',          en: 'Male' },
     female:   { de: 'Weiblich',          en: 'Female' }
-};
-
+}; // Übersetzungen für alternative Pokémon-Formen (DE & EN)
+// Formatiert den Label-Text für alternative Pokémon-Formen
 function formatiereFormLabel(apiFormName, basisSpeciesName, isDefault) {
     const prefix = `${basisSpeciesName}-`;
     const suffix = apiFormName.startsWith(prefix) ? apiFormName.slice(prefix.length) : '';
 
-    let label = '';
-    if (!suffix) {
+    let label = ''; // Standard-Label, falls keine Übersetzung gefunden wird
+    if (!suffix) { // Basisform (Standard-Form)
         return aktuelleSprache === 'de' ? 'Ursprungsform' : 'Base Form';
-    } else if (formUebersetzung[suffix]) {
+    } else if (formUebersetzung[suffix]) { // Übersetzung vorhanden
         label = formUebersetzung[suffix][aktuelleSprache];
-    } else {
-        label = suffix
+    } else { // Keine Übersetzung vorhanden, generisches Label erstellen
+        label = suffix 
             .split('-')
             .map(wort => wort.charAt(0).toUpperCase() + wort.slice(1))
             .join(' ');
-    }
+    } // DE: "Ursprung" / EN: "Base" hinzufügen, falls es die Standardform ist
 
-    if (isDefault) {
+    if (isDefault) { // Basisform (Standard-Form) markieren
         return `${label} (${aktuelleSprache === 'de' ? 'Ursprung' : 'Base'})`;
-    }
+    } // Nicht-Basisform, nur den Label-Text zurückgeben
     return label;
-}
+} // DE: "Ursprung" / EN: "Base" hinzufügen, falls es die Standardform ist
 
 // Übersetzungen für die 6 Basiswerte (DE & EN)
-const statUebersetzung = {
+const statUebersetzung = { // Basiswerte
     hp:                { de: 'KP',           en: 'HP' },
     attack:            { de: 'Angriff',      en: 'Attack' },
     defense:           { de: 'Verteidigung', en: 'Defense' },
     'special-attack':  { de: 'Sp.-Angriff',  en: 'Sp. Atk' },
     'special-defense': { de: 'Sp.-Vert.',    en: 'Sp. Def' },
     speed:             { de: 'Initiative',   en: 'Speed' }
-};
+}; // Basiswerte (DE & EN)
 
 // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
-const dekoFormMuster = [
+const dekoFormMuster = [ // DE: Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
     '-totem', '-cap', '-cosplay', '-rock-star', '-belle',
     '-pop-star', '-phd', '-libre', '-starter',
     '-limited-build', '-sprinting-build', '-swimming-build', '-gliding-build',
     '-low-power-mode', '-drive-mode', '-aquatic-mode', '-glide-mode'
-];
+]; // EN: Filters out purely decorative and boss variants (Totem, Cap/Cosplay Pikachu, Riding Forms)
 
-function holeSinnvolleVarianten(speciesDaten) {
+function holeSinnvolleVarianten(speciesDaten) { // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
     return (speciesDaten.varieties || []).filter(v => {
         const name = v.pokemon.name;
         return !dekoFormMuster.some(muster => name.includes(muster));
-    });
-}
+    }); // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
+} // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
 
 // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
-const typBeispielGegner = {
+const typBeispielGegner = { // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
     normal:   { api: 'snorlax',   de: 'Relaxo',   en: 'Snorlax' },
     fire:     { api: 'charizard', de: 'Glurak',   en: 'Charizard' },
     water:    { api: 'blastoise', de: 'Turtok',   en: 'Blastoise' },
@@ -128,10 +128,10 @@ const typBeispielGegner = {
     dark:     { api: 'umbreon',   de: 'Nachtara', en: 'Umbreon' },
     steel:    { api: 'steelix',   de: 'Stahlos',  en: 'Steelix' },
     fairy:    { api: 'sylveon',   de: 'Feelinara',en: 'Sylveon' }
-};
+}; // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
 
 // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
-const typErklaerungen = {
+const typErklaerungen = { // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
     normal:   { de: 'Vielseitige Allrounder ohne komplexe Elementarkräfte. Nutzen: Kaum Schwächen (nur Kampf) und oft extrem flexibel bei den Attacken.', en: 'Versatile all-rounders without elemental powers. Utility: Only weak to Fighting and often learn a wide variety of moves.' },
     fire:     { de: 'Meister der Hitze und Flammen. Nutzen: Sehr offensivstark, können Gegner verbrennen und deren physischen Angriff halbieren.', en: 'Masters of heat and flames. Utility: High offense, can burn opponents to halve their physical attack.' },
     water:    { de: 'Anpassungsfähige Meeres- und Flussbewohner. Nutzen: Sehr ausgewogene Defensive und offensiv stark gegen Feuer, Boden und Gestein.', en: 'Adaptable aquatic Pokémon. Utility: Balanced defense and strong offense against Fire, Ground, and Rock.' },
@@ -150,9 +150,9 @@ const typErklaerungen = {
     dark:     { de: 'Listige Kämpfer der Nacht. Nutzen: Komplett immun gegen Psycho-Attacken und stark darin, gegnerische Taktiken zu stören.', en: 'Cunning fighters of the night. Utility: Immune to Psychic moves and great at disrupting enemy strategies.' },
     steel:    { de: 'Metallisch gepanzert. Nutzen: Der beste Defensiv-Typ im Spiel – resistent gegen die meisten anderen Typen und immun gegen Gift.', en: 'Armored in metal. Utility: The best defensive type in the game, resisting most types and immune to Poison.' },
     fairy:    { de: 'Magische Wesen mit mystischer Kraft. Nutzen: Komplett immun gegen Drachen-Attacken und das effektivste Mittel gegen Drachen und Unlicht.', en: 'Magical beings. Utility: Completely immune to Dragon moves and the best counter to Dragon and Dark.' }
-};
+}; // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
 
-const trainerTeams = {
+const trainerTeams = { // Beispiel-Teams der Trainer (DE & EN)
     ash:        [25, 1, 6, 7, 18, 143],
     teamRocket: [52, 24, 110, 71, 202],
     misty:      [120, 121, 54, 175, 130],
@@ -165,24 +165,24 @@ const trainerTeams = {
     lucia:      [393, 427, 417, 473, 155],
     sabrina:    [65, 122, 196, 94],
     giovanni:   [53, 34, 31, 112, 150]
-};
+}; // Beispiel-Teams der Trainer (DE & EN)
 
 // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
-const trainerInfos = {
-    ash: {
+const trainerInfos = { // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
+    ash: { // Globale Suche
         name: 'Ash Ketchum',
         region: { de: 'Kanto (Alabastia)', en: 'Kanto (Pallet Town)' },
         spezial: { de: 'Allrounder & Teamgeist', en: 'All-Rounder & Teamwork' },
         typKey: null,
         zitat: { de: '„Ich will der Allerbeste sein, wie keiner vor mir war!“', en: '“I wanna be the very best, like no one ever was!”' }
-    },
+    }, // Globale Suche
     teamRocket: {
         name: 'Team Rocket (Jessie & James)',
         region: { de: 'Kanto', en: 'Kanto' },
         spezial: { de: 'Gift & List', en: 'Poison & Trickery' },
         typKey: 'poison',
         zitat: { de: '„Jetzt gibt es Ärger – und es kommt noch härter!“', en: '“Prepare for trouble – and make it double!”' }
-    },
+    }, // Globale Suche
     misty: {
         name: 'Misty',
         region: { de: 'Kanto (Azuria City)', en: 'Kanto (Cerulean City)' },
@@ -252,18 +252,18 @@ const trainerInfos = {
         spezial: { de: 'Boden (Team Rocket Boss)', en: 'Ground (Team Rocket Boss)' },
         typKey: 'ground',
         zitat: { de: '„Die Stärke der Pokémon existiert nur für Team Rocket!“', en: '“Pokémon exist solely for the glory of Team Rocket!”' }
-    }
-};
+    } // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
+}; // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
 
 // --- Generation laden ---
-async function ladeGeneration(genId) {
+async function ladeGeneration(genId) { // Lädt die Pokémon-Daten der ausgewählten Generation
     statusMeldung.innerText = aktuelleSprache === 'de' ? 'Lade Daten... Das kann kurz dauern.' : 'Loading data... Please wait.';
-    kartenRaster.innerHTML = '';
-    let limit = 0; let offset = 0;
+    kartenRaster.innerHTML = ''; // Alte Karten entfernen, während die neuen geladen werden
+    let limit = 0; let offset = 0; // Standardwerte für die API-Anfrage
 
-    switch (genId) {
-        case '1': limit = 151; offset = 0; break;
-        case '2': limit = 100; offset = 151; break;
+    switch (genId) { // switch-Case für die Generationen (DE & EN), genId = 1-9, limit = Anzahl Pokémon, offset = Startindex
+        case '1': limit = 151; offset = 0; break; // limit für die Anzahl der Pokémon in der Generation, offset für den Startindex in der API
+        case '2': limit = 100; offset = 151; break; 
         case '3': limit = 135; offset = 251; break;
         case '4': limit = 107; offset = 386; break;
         case '5': limit = 156; offset = 493; break;
@@ -271,62 +271,62 @@ async function ladeGeneration(genId) {
         case '7': limit = 88; offset = 721; break;
         case '8': limit = 96; offset = 809; break;
         case '9': limit = 120; offset = 905; break;
-    }
+    } // switch-Case für die Generationen (DE & EN), genId = 1-9, limit = Anzahl Pokémon, offset = Startindex
 
-    try {
+    try { // try für die API-Anfrage, um Fehler abzufangen
         const antwort = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
-        if (!antwort.ok) {
-            throw new Error(`HTTP-Fehler: ${antwort.status}`);
-        }
+        if (!antwort.ok) { // Prüft, ob die Antwort der API erfolgreich war
+            throw new Error(`HTTP-Fehler: ${antwort.status}`); // Wirft einen Fehler, wenn die Antwort nicht erfolgreich war
+        } // Prüft, ob die Antwort der API erfolgreich war
 
-        const daten = await antwort.json();
-        if (!daten || !Array.isArray(daten.results)) {
-            throw new Error('Ungültige JSON-Daten.');
-        }
-        const detailAnfragen = daten.results.map(async pokemon => {
-            const basisAntwort = await fetch(pokemon.url);
-            const basisDaten = await basisAntwort.json();
+        const daten = await antwort.json(); // Wandelt die Antwort in JSON um
+        if (!daten || !Array.isArray(daten.results)) { // Prüft, ob die Daten gültig sind
+            throw new Error('Ungültige JSON-Daten.'); // Wirft einen Fehler, wenn die Daten ungültig sind
+        } // Prüft, ob die Daten gültig sind
+        const detailAnfragen = daten.results.map(async pokemon => { // mappt die Ergebnisse der API-Anfrage auf eine neue Funktion, die die Details jedes Pokémon abruft
+            const basisAntwort = await fetch(pokemon.url); // Ruft die Basisdaten jedes Pokémon ab
+            const basisDaten = await basisAntwort.json(); // Wandelt die Basisdaten in JSON um
 
-            const artAntwort = await fetch(basisDaten.species.url);
-            const artDaten = await artAntwort.json();
+            const artAntwort = await fetch(basisDaten.species.url); // Ruft die Art-Daten jedes Pokémon ab
+            const artDaten = await artAntwort.json(); // Wandelt die Art-Daten in JSON um
 
-            const deName = artDaten.names.find(n => n.language.name === 'de');
+            const deName = artDaten.names.find(n => n.language.name === 'de'); // Sucht den deutschen Namen in den Art-Daten
 
-            basisDaten.nameEN = basisDaten.name;
-            basisDaten.nameDE = deName ? deName.name : basisDaten.name;
-            basisDaten.evolutionUrl = artDaten.evolution_chain.url;
+            basisDaten.nameEN = basisDaten.name; // Speichert den englischen Namen in den Basisdaten
+            basisDaten.nameDE = deName ? deName.name : basisDaten.name; // Speichert den deutschen Namen in den Basisdaten, falls vorhanden, sonst den englischen Namen
+            basisDaten.evolutionUrl = artDaten.evolution_chain.url; // Speichert die URL der Evolutionskette in den Basisdaten
 
-            return basisDaten;
-        });
+            return basisDaten; // Gibt die Basisdaten zurück, die nun den deutschen Namen und die Evolutionskette enthalten
+        }); // mappt die Ergebnisse der API-Anfrage auf eine neue Funktion, die die Details jedes Pokémon abruft
 
-        aktuellePokemonDaten = await Promise.all(detailAnfragen);
-        statusMeldung.innerText = '';
-        datenFilternUndSortieren();
-    } catch (fehler) {
+        aktuellePokemonDaten = await Promise.all(detailAnfragen); // Wartet, bis alle Detailanfragen abgeschlossen sind und speichert die Ergebnisse in der globalen Variable
+        statusMeldung.innerText = ''; // Leert die Statusmeldung, da die Daten erfolgreich geladen wurden
+        datenFilternUndSortieren(); // Ruft die Funktion auf, die die Daten filtert und sortiert, um sie anzuzeigen
+    } catch (fehler) { // catch für Fehler bei der API-Anfrage
         statusMeldung.innerText = aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading data.';
-    }
-}
+    } // catch für Fehler bei der API-Anfrage
+} // Lädt die Pokémon-Daten der ausgewählten Generation
 
 // --- Karten anzeigen ---
-function zeigePokemon(pokemonListe) {
-    kartenRaster.innerHTML = '';
-    if (pokemonListe.length === 0) {
-        return;
-    }
+function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
+    kartenRaster.innerHTML = ''; // Alte Karten entfernen, bevor neue hinzugefügt werden
+    if (pokemonListe.length === 0) { // Prüft, ob die Liste der Pokémon leer ist
+        return; // Wenn keine Pokémon gefunden wurden, wird die Funktion beendet
+    } // Prüft, ob die Liste der Pokémon leer ist
 
-    const textZurueck = aktuelleSprache === 'de' ? 'Zurück' : 'Back';
+    const textZurueck = aktuelleSprache === 'de' ? 'Zurück' : 'Back'; // Text für den Zurück-Button auf der Rückseite der Karte
 
-    pokemonListe.forEach(pokemon => {
-        const spalte = document.createElement('div');
-        spalte.className = 'col';
+    pokemonListe.forEach(pokemon => { // Iteriert über jedes Pokémon in der Liste
+        const spalte = document.createElement('div'); // Erstellt eine neue Spalte für das Raster
+        spalte.className = 'col'; // Fügt die Klasse 'col' hinzu, um die Spalte im Raster anzuzeigen
 
-        const bildUrl = pokemon.sprites.other['official-artwork'].front_default;
-        const anzeigeName = aktuelleSprache === 'de'
+        const bildUrl = pokemon.sprites.other['official-artwork'].front_default; // Ruft die URL des offiziellen Artworks des Pokémon ab
+        const anzeigeName = aktuelleSprache === 'de' 
             ? (pokemon.nameDE || pokemon.deName || pokemon.name)
             : (pokemon.nameEN || pokemon.name);
 
-        let typHTML = '';
-        pokemon.types.forEach(typInfo => {
+        let typHTML = ''; // Initialisiert den HTML-String für die Typ-Badges
+        pokemon.types.forEach(typInfo => { // Iteriert über jeden Typ des Pokémon
             const eng = typInfo.type.name;
             const anzeigeTyp = aktuelleSprache === 'de' ? (typUebersetzung[eng] || eng) : eng;
             typHTML += `
@@ -337,7 +337,7 @@ function zeigePokemon(pokemonListe) {
                         data-bs-title="${aktuelleSprache === 'de' ? 'Klicken für Typ-Erklärung' : 'Click for type info'}">
                     ${anzeigeTyp}
                 </button>`;
-        });
+        }); // Iteriert über jeden Typ des Pokémon
 
         spalte.innerHTML = `
             <div class="pokemon-karte text-center" id="karte-${pokemon.id}">
@@ -386,7 +386,7 @@ function zeigePokemon(pokemonListe) {
             </div>
         `;
         kartenRaster.appendChild(spalte);
-    });
+    }); // Iteriert über jedes Pokémon in der Liste
 
     // Alte Tooltips entfernen, falls beim Filtern gerade einer offen war
     document.querySelectorAll('.tooltip').forEach(t => t.remove());
@@ -398,18 +398,18 @@ function zeigePokemon(pokemonListe) {
             trigger: 'hover'
         });
     });
-}
+} // Zeigt die Pokémon-Karten im Raster an
 
 // --- E8: Karte drehen und Dropdowns für Entwicklungen & Formen laden ---
-async function dreheKarte(pokemonId, evolutionUrl) {
+async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die Karte zu drehen und die Dropdowns für Entwicklungen & Formen zu laden
     document.querySelectorAll('.tooltip').forEach(t => t.remove());
     const karte = document.getElementById(`karte-${pokemonId}`);
     const container = document.getElementById(`entwicklungen-${pokemonId}`);
 
     karte.classList.add('gedreht');
-    if (container.dataset.geladen === "true") return;
+    if (container.dataset.geladen === "true") return; // Wenn die Daten bereits geladen wurden, keine erneute Anfrage stellen
 
-    try {
+    try { // try-Block, um Fehler bei der API-Anfrage abzufangen
         // Species-Daten laden (liefert Evolution-Chain UND alle alternativen Formen)
         const basisSpeciesAntwort = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokemonId}`);
         const basisSpeciesDaten = await basisSpeciesAntwort.json();
