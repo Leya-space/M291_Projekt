@@ -603,22 +603,22 @@ function aktualisiereModalHeaderZurueckButton(anzeigen) { // Funktion, um den Zu
 } // Wenn der Button bereits existiert, wird nur der Text aktualisiert
 
 async function ladeUndOeffneModal(suchNameAPI, ausloeserElement = null) { // Lädt die Daten des Pokémon und öffnet das Modal
-    if (ausloeserElement) {
-        letztesFokusElement = ausloeserElement;
+    if (ausloeserElement) { // Wenn ein auslösendes Element übergeben wurde, wird es gespeichert
+        letztesFokusElement = ausloeserElement; // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
     } // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
     schliesseRechts(false);
     aktuellesPokemonLinks = suchNameAPI; // Setzt das aktuell angezeigte Pokémon im linken Panel des Modals
 
-    const modalElement = document.getElementById('pokemonModal');
-    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
-    bsModal.show();
+    const modalElement = document.getElementById('pokemonModal'); // Sucht das Modal-Element
+    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement); // Holt die Bootstrap-Modal-Instanz oder erstellt eine neue, falls sie noch nicht existiert
+    bsModal.show(); // macht das Modal sichtbar, falls es noch nicht geöffnet ist
 
-    await ladePokemonInPanel(suchNameAPI, 'links');
+    await ladePokemonInPanel(suchNameAPI, 'links'); // Lädt die Daten des Pokémon in das linke Panel des Modals
 } // Lädt die Daten des Pokémon und öffnet das Modal
 
 async function oeffneFormVergleich(ursprungApiName, gewaehlteFormApiName, ausloeserElement = null) {
-    if (ausloeserElement) {
-        letztesFokusElement = ausloeserElement;
+    if (ausloeserElement) { // Wenn ein auslösendes Element übergeben wurde, wird es gespeichert
+        letztesFokusElement = ausloeserElement; // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
     } // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
     const dialog = document.getElementById('pokemonModalDialog');
     const linksPanel = document.getElementById('modalLinks');
