@@ -12,13 +12,13 @@ let aktuellePokemonDaten = []; // Globale Suche
 let alphabetischSortiert = false; // Sortier-Button
 let aktuelleSprache = 'de'; // Sprach-Filter
 
-// Lokales Wörterbuch (Index) für die globale Suche 
+// Lokales Wörterbuch (Index) für die globale Suche
 const pokemonLexikon = { // E4: Globale Suche
     "bisasam": 1, "glumanda": 4, "schiggy": 7, "pikachu": 25,
     "garados": 130, "evoli": 133, "mewtu": 150, "nachtara": 197, "lucario": 448,
     "feelinara": 700, "akkup": 736, "donarion": 737, "bauz": 722,
     "felori": 906, "felios": 907, "maskagato": 908, "krokel": 909, "kwaks": 912
-}; // E4: Globale Suche
+};
 
 const typUebersetzung = { // Übersetzungen für die 18 Pokémon-Typen (DE)
     grass: 'Pflanze', fire: 'Feuer', water: 'Wasser', electric: 'Elektro',
@@ -26,7 +26,7 @@ const typUebersetzung = { // Übersetzungen für die 18 Pokémon-Typen (DE)
     ground: 'Boden', rock: 'Gestein', fighting: 'Kampf', psychic: 'Psycho',
     ghost: 'Geist', ice: 'Eis', dragon: 'Drache', fairy: 'Fee',
     dark: 'Unlicht', steel: 'Stahl'
-}; // Übersetzungen für die 18 Pokémon-Typen (EN)
+};
 
 // Übersetzungen für alternative Pokémon-Formen (DE & EN)
 const formUebersetzung = { // Alternative Formen
@@ -59,29 +59,30 @@ const formUebersetzung = { // Alternative Formen
     snowy:    { de: 'Schneeform',        en: 'Snowy Form' },
     male:     { de: 'Männlich',          en: 'Male' },
     female:   { de: 'Weiblich',          en: 'Female' }
-}; // Übersetzungen für alternative Pokémon-Formen (DE & EN)
+};
+
 // Formatiert den Label-Text für alternative Pokémon-Formen
 function formatiereFormLabel(apiFormName, basisSpeciesName, isDefault) {
     const prefix = `${basisSpeciesName}-`;
     const suffix = apiFormName.startsWith(prefix) ? apiFormName.slice(prefix.length) : '';
-   
+
     let label = ''; // Standard-Label, falls keine Übersetzung gefunden wird
     if (!suffix) { // Basisform (Standard-Form)
         return aktuelleSprache === 'de' ? 'Ursprungsform' : 'Base Form';
     } else if (formUebersetzung[suffix]) { // Übersetzung vorhanden
         label = formUebersetzung[suffix][aktuelleSprache];
     } else { // Keine Übersetzung vorhanden, generisches Label erstellen
-        label = suffix 
+        label = suffix
             .split('-')
             .map(wort => wort.charAt(0).toUpperCase() + wort.slice(1))
             .join(' ');
-    } // DE: "Ursprung" / EN: "Base" hinzufügen, falls es die Standardform ist
+    }
 
     if (isDefault) { // Basisform (Standard-Form) markieren
         return `${label} (${aktuelleSprache === 'de' ? 'Ursprung' : 'Base'})`;
-    } // Nicht-Basisform, nur den Label-Text zurückgeben
+    }
     return label;
-} // DE: "Ursprung" / EN: "Base" hinzufügen, falls es die Standardform ist
+}
 
 // Übersetzungen für die 6 Basiswerte (DE & EN)
 const statUebersetzung = { // Basiswerte
@@ -91,47 +92,47 @@ const statUebersetzung = { // Basiswerte
     'special-attack':  { de: 'Sp.-Angriff',  en: 'Sp. Atk' },
     'special-defense': { de: 'Sp.-Vert.',    en: 'Sp. Def' },
     speed:             { de: 'Initiative',   en: 'Speed' }
-}; // Basiswerte (DE & EN)
+};
 
 // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
-const dekoFormMuster = [ // DE: Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
+const dekoFormMuster = [
     '-totem', '-cap', '-cosplay', '-rock-star', '-belle',
     '-pop-star', '-phd', '-libre', '-starter',
     '-limited-build', '-sprinting-build', '-swimming-build', '-gliding-build',
     '-low-power-mode', '-drive-mode', '-aquatic-mode', '-glide-mode'
-]; // EN: Filters out purely decorative and boss variants (Totem, Cap/Cosplay Pikachu, Riding Forms)
+];
 
-function holeSinnvolleVarianten(speciesDaten) { // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
+function holeSinnvolleVarianten(speciesDaten) {
     return (speciesDaten.varieties || []).filter(v => {
         const name = v.pokemon.name;
         return !dekoFormMuster.some(muster => name.includes(muster));
-    }); // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
-} // Filtert reine Deko- und Boss-Varianten heraus (Totem, Kappen-/Cosplay-Pikachu, Reit-Formen)
+    });
+}
 
 // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
-const typBeispielGegner = { // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
-    normal:   { api: 'snorlax',   de: 'Relaxo',   en: 'Snorlax' },
-    fire:     { api: 'charizard', de: 'Glurak',   en: 'Charizard' },
-    water:    { api: 'blastoise', de: 'Turtok',   en: 'Blastoise' },
-    grass:    { api: 'venusaur',  de: 'Bisaflor', en: 'Venusaur' },
-    electric: { api: 'pikachu',   de: 'Pikachu',  en: 'Pikachu' },
-    ice:      { api: 'lapras',    de: 'Lapras',   en: 'Lapras' },
-    fighting: { api: 'machamp',   de: 'Machomei', en: 'Machamp' },
-    poison:   { api: 'arbok',     de: 'Arbok',    en: 'Arbok' },
-    ground:   { api: 'dugtrio',   de: 'Digdri',   en: 'Dugtrio' },
-    flying:   { api: 'pidgeot',   de: 'Tauboss',  en: 'Pidgeot' },
-    psychic:  { api: 'mewtwo',    de: 'Mewtu',    en: 'Mewtwo' },
-    bug:      { api: 'butterfree',de: 'Smettbo',  en: 'Butterfree' },
-    rock:     { api: 'onix',      de: 'Onix',     en: 'Onix' },
-    ghost:    { api: 'gengar',    de: 'Gengar',   en: 'Gengar' },
-    dragon:   { api: 'dragonite', de: 'Dragoran', en: 'Dragonite' },
-    dark:     { api: 'umbreon',   de: 'Nachtara', en: 'Umbreon' },
-    steel:    { api: 'steelix',   de: 'Stahlos',  en: 'Steelix' },
-    fairy:    { api: 'sylveon',   de: 'Feelinara',en: 'Sylveon' }
-}; // Beispiel-Gegner pro Typ für direktes Aufploppen im Modal (verhindert unnötige API-Anfragen)
+const typBeispielGegner = {
+    normal:   { api: 'snorlax',    de: 'Relaxo',    en: 'Snorlax' },
+    fire:     { api: 'charizard',  de: 'Glurak',    en: 'Charizard' },
+    water:    { api: 'blastoise',  de: 'Turtok',    en: 'Blastoise' },
+    grass:    { api: 'venusaur',   de: 'Bisaflor',  en: 'Venusaur' },
+    electric: { api: 'pikachu',    de: 'Pikachu',   en: 'Pikachu' },
+    ice:      { api: 'lapras',     de: 'Lapras',    en: 'Lapras' },
+    fighting: { api: 'machamp',    de: 'Machomei',  en: 'Machamp' },
+    poison:   { api: 'arbok',      de: 'Arbok',     en: 'Arbok' },
+    ground:   { api: 'dugtrio',    de: 'Digdri',    en: 'Dugtrio' },
+    flying:   { api: 'pidgeot',    de: 'Tauboss',   en: 'Pidgeot' },
+    psychic:  { api: 'mewtwo',     de: 'Mewtu',     en: 'Mewtwo' },
+    bug:      { api: 'butterfree', de: 'Smettbo',   en: 'Butterfree' },
+    rock:     { api: 'onix',       de: 'Onix',      en: 'Onix' },
+    ghost:    { api: 'gengar',     de: 'Gengar',    en: 'Gengar' },
+    dragon:   { api: 'dragonite',  de: 'Dragoran',  en: 'Dragonite' },
+    dark:     { api: 'umbreon',    de: 'Nachtara',  en: 'Umbreon' },
+    steel:    { api: 'steelix',    de: 'Stahlos',   en: 'Steelix' },
+    fairy:    { api: 'sylveon',    de: 'Feelinara', en: 'Sylveon' }
+};
 
 // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
-const typErklaerungen = { // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
+const typErklaerungen = {
     normal:   { de: 'Vielseitige Allrounder ohne komplexe Elementarkräfte. Nutzen: Kaum Schwächen (nur Kampf) und oft extrem flexibel bei den Attacken.', en: 'Versatile all-rounders without elemental powers. Utility: Only weak to Fighting and often learn a wide variety of moves.' },
     fire:     { de: 'Meister der Hitze und Flammen. Nutzen: Sehr offensivstark, können Gegner verbrennen und deren physischen Angriff halbieren.', en: 'Masters of heat and flames. Utility: High offense, can burn opponents to halve their physical attack.' },
     water:    { de: 'Anpassungsfähige Meeres- und Flussbewohner. Nutzen: Sehr ausgewogene Defensive und offensiv stark gegen Feuer, Boden und Gestein.', en: 'Adaptable aquatic Pokémon. Utility: Balanced defense and strong offense against Fire, Ground, and Rock.' },
@@ -150,9 +151,9 @@ const typErklaerungen = { // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-T
     dark:     { de: 'Listige Kämpfer der Nacht. Nutzen: Komplett immun gegen Psycho-Attacken und stark darin, gegnerische Taktiken zu stören.', en: 'Cunning fighters of the night. Utility: Immune to Psychic moves and great at disrupting enemy strategies.' },
     steel:    { de: 'Metallisch gepanzert. Nutzen: Der beste Defensiv-Typ im Spiel – resistent gegen die meisten anderen Typen und immun gegen Gift.', en: 'Armored in metal. Utility: The best defensive type in the game, resisting most types and immune to Poison.' },
     fairy:    { de: 'Magische Wesen mit mystischer Kraft. Nutzen: Komplett immun gegen Drachen-Attacken und das effektivste Mittel gegen Drachen und Unlicht.', en: 'Magical beings. Utility: Completely immune to Dragon moves and the best counter to Dragon and Dark.' }
-}; // Erklärungen & Kampf-Nutzen für alle 18 Pokémon-Typen (DE & EN)
+};
 
-const trainerTeams = { // Beispiel-Teams der Trainer (DE & EN)
+const trainerTeams = { // Beispiel-Teams der Trainer
     ash:        [25, 1, 6, 7, 18, 143],
     teamRocket: [52, 24, 110, 71, 202],
     misty:      [120, 121, 54, 175, 130],
@@ -165,24 +166,24 @@ const trainerTeams = { // Beispiel-Teams der Trainer (DE & EN)
     lucia:      [393, 427, 417, 473, 155],
     sabrina:    [65, 122, 196, 94],
     giovanni:   [53, 34, 31, 112, 150]
-}; // Beispiel-Teams der Trainer (DE & EN)
+};
 
 // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
-const trainerInfos = { // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
-    ash: { // Globale Suche
+const trainerInfos = {
+    ash: {
         name: 'Ash Ketchum',
         region: { de: 'Kanto (Alabastia)', en: 'Kanto (Pallet Town)' },
         spezial: { de: 'Allrounder & Teamgeist', en: 'All-Rounder & Teamwork' },
         typKey: null,
         zitat: { de: '„Ich will der Allerbeste sein, wie keiner vor mir war!“', en: '“I wanna be the very best, like no one ever was!”' }
-    }, // Globale Suche
+    },
     teamRocket: {
         name: 'Team Rocket (Jessie & James)',
         region: { de: 'Kanto', en: 'Kanto' },
         spezial: { de: 'Gift & List', en: 'Poison & Trickery' },
         typKey: 'poison',
         zitat: { de: '„Jetzt gibt es Ärger – und es kommt noch härter!“', en: '“Prepare for trouble – and make it double!”' }
-    }, // Globale Suche
+    },
     misty: {
         name: 'Misty',
         region: { de: 'Kanto (Azuria City)', en: 'Kanto (Cerulean City)' },
@@ -252,9 +253,10 @@ const trainerInfos = { // Steckbriefe, Regionen, Spezialtypen & Zitate der Train
         spezial: { de: 'Boden (Team Rocket Boss)', en: 'Ground (Team Rocket Boss)' },
         typKey: 'ground',
         zitat: { de: '„Die Stärke der Pokémon existiert nur für Team Rocket!“', en: '“Pokémon exist solely for the glory of Team Rocket!”' }
-    } // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
-}; // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
+    }
+};
 
+// --- E3 & Performance: Gestaffeltes Laden der Generationen ---
 let aktuellerLadeVorgang = 0;
 
 async function ladePokemonDetails(pokemonListe) {
@@ -277,7 +279,8 @@ async function ladeGeneration(genId) {
     const vorgangId = ++aktuellerLadeVorgang;
     statusMeldung.innerText = aktuelleSprache === 'de' ? 'Lade Daten...' : 'Loading data...';
     kartenRaster.innerHTML = '';
-    let limit = 0; let offset = 0;
+    let limit = 0;
+    let offset = 0;
 
     switch (genId) {
         case '1': limit = 151; offset = 0; break;
@@ -327,24 +330,27 @@ async function ladeGeneration(genId) {
 
 // --- Karten anzeigen ---
 function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
+    // Alte Tooltips entfernen, falls beim Filtern gerade einer offen war
+    document.querySelectorAll('.tooltip').forEach(t => t.remove());
+
     kartenRaster.innerHTML = ''; // Alte Karten entfernen, bevor neue hinzugefügt werden
-    if (pokemonListe.length === 0) { // Prüft, ob die Liste der Pokémon leer ist
-        return; // Wenn keine Pokémon gefunden wurden, wird die Funktion beendet
-    } // Prüft, ob die Liste der Pokémon leer ist
+    if (pokemonListe.length === 0) {
+        return;
+    }
 
-    const textZurueck = aktuelleSprache === 'de' ? 'Zurück' : 'Back'; // Text für den Zurück-Button auf der Rückseite der Karte
+    const textZurueck = aktuelleSprache === 'de' ? 'Zurück' : 'Back';
 
-  pokemonListe.forEach((pokemon, index) => {
-    const bildLadeAttribut = index >= 8 ? 'loading="lazy"' : 'fetchpriority="high"';
-    const spalte = document.createElement('div');
+    pokemonListe.forEach((pokemon, index) => {
+        // Erste 8 sichtbare Bilder priorisiert laden, alle weiteren per Lazy Loading
+        const bildLadeAttribut = index >= 8 ? 'loading="lazy"' : 'fetchpriority="high"';
 
-        const bildUrl = pokemon.sprites.other['official-artwork'].front_default; // Ruft die URL des offiziellen Artworks des Pokémon ab
-        const anzeigeName = aktuelleSprache === 'de' 
+        const bildUrl = pokemon.sprites.other['official-artwork'].front_default;
+        const anzeigeName = aktuelleSprache === 'de'
             ? (pokemon.nameDE || pokemon.deName || pokemon.name)
             : (pokemon.nameEN || pokemon.name);
 
-        let typHTML = ''; // Initialisiert den HTML-String für die Typ-Badges
-        pokemon.types.forEach(typInfo => { // Iteriert über jeden Typ des Pokémon
+        let typHTML = '';
+        pokemon.types.forEach(typInfo => {
             const eng = typInfo.type.name;
             const anzeigeTyp = aktuelleSprache === 'de' ? (typUebersetzung[eng] || eng) : eng;
             typHTML += `
@@ -355,7 +361,10 @@ function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
                         data-bs-title="${aktuelleSprache === 'de' ? 'Klicken für Typ-Erklärung' : 'Click for type info'}">
                     ${anzeigeTyp}
                 </button>`;
-        }); // Iteriert über jeden Typ des Pokémon
+        });
+
+        const spalte = document.createElement('div');
+        spalte.className = 'col-12 col-sm-6 col-md-4 col-lg-3';
 
         spalte.innerHTML = `
             <div class="pokemon-karte text-center" id="karte-${pokemon.id}">
@@ -366,18 +375,18 @@ function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
                         <div class="d-flex flex-column align-items-center w-100"
                             data-bs-toggle="tooltip"
                             data-bs-title="${aktuelleSprache === 'de' ? 'Klicken um mehr zu erfahren' : 'Click to learn more'}">
-                            <img src="${bildUrl}" class="pokemon-bild img-fluid" alt="${anzeigeName}">
+                            <img src="${bildUrl}" width="120" height="120" decoding="async" ${bildLadeAttribut} class="pokemon-bild img-fluid" alt="${anzeigeName}">
                             <p class="text-muted small mb-1 mt-2">#${String(pokemon.id).padStart(3, '0')}</p>
-                            <h5 class="fw-bold text-capitalize">${anzeigeName}</h5>
+                            <h2 class="h5 fw-bold text-capitalize">${anzeigeName}</h2>
                         </div>
                         <div>${typHTML}</div>
                     </div>
 
-                   <!-- RÜCKSEITE -->
+                    <!-- RÜCKSEITE -->
                     <div class="karte-hinten d-flex flex-column p-3"
                          onclick="document.getElementById('karte-${pokemon.id}').classList.remove('gedreht');">
-                        <h6 class="fw-bold text-danger text-capitalize mb-1">${anzeigeName}</h6>
-                        <img src="${bildUrl}" alt="${anzeigeName}" class="pulsier-figur mx-auto mb-2"
+                        <p class="h6 fw-bold text-danger text-capitalize mb-1">${anzeigeName}</p>
+                        <img src="${bildUrl}" width="60" height="60" loading="lazy" decoding="async" alt="${anzeigeName}" class="pulsier-figur mx-auto mb-2"
                              style="cursor: pointer;"
                              title="${aktuelleSprache === 'de' ? 'Klicken für Details' : 'Click for details'}"
                              onclick="event.stopPropagation(); ladeUndOeffneModal('${pokemon.name}', this);">
@@ -404,74 +413,63 @@ function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
             </div>
         `;
         kartenRaster.appendChild(spalte);
-    }); // Iteriert über jedes Pokémon in der Liste
-
-    // Alte Tooltips entfernen, falls beim Filtern gerade einer offen war
-    document.querySelectorAll('.tooltip').forEach(t => t.remove());
-
-    // Alle Bootstrap-Tooltips im Raster schnell aktivieren
-    kartenRaster.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
-        new window.bootstrap.Tooltip(el, {
-            delay: { show: 0, hide: 50 },
-            trigger: 'hover'
-        });
     });
-} // Zeigt die Pokémon-Karten im Raster an
+}
 
 // --- E8: Karte drehen und Dropdowns für Entwicklungen & Formen laden ---
-async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die Karte zu drehen und die Dropdowns für Entwicklungen & Formen zu laden
+async function dreheKarte(pokemonId, evolutionUrl) {
     document.querySelectorAll('.tooltip').forEach(t => t.remove());
     const karte = document.getElementById(`karte-${pokemonId}`);
     const container = document.getElementById(`entwicklungen-${pokemonId}`);
 
     karte.classList.add('gedreht');
-    if (container.dataset.geladen === "true") return; // Wenn die Daten bereits geladen wurden, keine erneute Anfrage stellen
+    if (container.dataset.geladen === "true") return;
 
-    try { // try-Block, um Fehler bei der API-Anfrage abzufangen
+    try {
         // Species-Daten laden (liefert Evolution-Chain UND alle alternativen Formen)
         const basisSpeciesAntwort = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${pokemonId}`);
         const basisSpeciesDaten = await basisSpeciesAntwort.json();
 
         const zielEvoUrl = (!evolutionUrl || evolutionUrl === 'undefined' || evolutionUrl === 'null')
             ? basisSpeciesDaten.evolution_chain.url
-            : evolutionUrl; // Ziel-URL für die Evolutionskette bestimmen (falls nicht vorhanden, aus den Species-Daten nehmen)
+            : evolutionUrl;
 
-        const antwort = await fetch(zielEvoUrl); // fetch die Evolutionskette des Pokémon
-        const daten = await antwort.json(); // fetch die Evolutionskette des Pokémon
+        const antwort = await fetch(zielEvoUrl);
+        const daten = await antwort.json();
 
-        let alleEntwicklungen = []; // Array, um alle Entwicklungen zu speichern
+        let alleEntwicklungen = [];
 
-        async function sucheEntwicklungen(knoten) { // rekursive Funktion, um alle Entwicklungen zu finden
-            const speciesAntwort = await fetch(knoten.species.url); // fetch die Species-Daten des aktuellen Knotens
-            const speciesDaten = await speciesAntwort.json(); // fetch die Species-Daten des aktuellen Knotens
+        async function sucheEntwicklungen(knoten) {
+            const speciesAntwort = await fetch(knoten.species.url);
+            const speciesDaten = await speciesAntwort.json();
             const deObj = speciesDaten.names.find(n => n.language.name === 'de');
             // Standard-Form für API-Abruf nutzen (verhindert 404 bei z.B. Burmadame / wormadam)
             const standardVariante = speciesDaten.varieties.find(v => v.is_default);
 
-            alleEntwicklungen.push({ // Alle Entwicklungen in das Array pushen
+            alleEntwicklungen.push({
                 apiName: standardVariante ? standardVariante.pokemon.name : knoten.species.name,
                 enName: knoten.species.name,
                 deName: deObj ? deObj.name : knoten.species.name
-            }); // Alle Entwicklungen in das Array pushen
+            });
 
             for (let kind of knoten.evolves_to) {
                 await sucheEntwicklungen(kind);
             }
-        } // rekursive Funktion, um alle Entwicklungen zu finden, async, um die API-Anfragen nacheinander auszuführen und die Reihenfolge der Entwicklungen beizubehalten
-        await sucheEntwicklungen(daten.chain); // Startet die Suche nach Entwicklungen ab dem Wurzelknoten der Evolutionskette
+        }
+        await sucheEntwicklungen(daten.chain);
 
         // Sinnvolle Formen aus varieties auslesen (ohne optisch identische Totem-Formen)
         const varianten = holeSinnvolleVarianten(basisSpeciesDaten);
         const ursprungVariante = varianten.find(v => v.is_default) || varianten[0];
         const ursprungApiName = ursprungVariante ? ursprungVariante.pokemon.name : basisSpeciesDaten.name;
 
-        container.innerHTML = ''; // Container leeren, um die Dropdowns für Entwicklungen & Formen zu erstellen
+        container.innerHTML = '';
 
         // 1. DROPDOWN: ENTWICKLUNGEN
-        const evoDropdown = document.createElement('div'); // Erstellt ein Dropdown für die Entwicklungen
+        const evoDropdown = document.createElement('div');
         evoDropdown.className = 'dropdown w-100';
 
-        const evoToggle = document.createElement('button'); // Erstellt den Toggle-Button für das Dropdown
+        const evoToggle = document.createElement('button');
         evoToggle.type = 'button';
         evoToggle.className = 'btn btn-outline-danger btn-sm dropdown-toggle w-100';
         evoToggle.setAttribute('data-bs-toggle', 'dropdown');
@@ -479,13 +477,13 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
         evoToggle.setAttribute('aria-expanded', 'false');
         evoToggle.innerText = aktuelleSprache === 'de'
             ? `Entwicklungen (${alleEntwicklungen.length})`
-            : `Evolutions (${alleEntwicklungen.length})`; // Setzt den Text des Buttons basierend auf der aktuellen Sprache und der Anzahl der Entwicklungen
+            : `Evolutions (${alleEntwicklungen.length})`;
 
-        const evoMenu = document.createElement('ul'); // Erstellt das Menü für das Dropdown
+        const evoMenu = document.createElement('ul');
         evoMenu.className = 'dropdown-menu w-100 position-static mt-1 shadow-sm';
-        evoMenu.style.minWidth = '0'; // Setzt die minimale Breite des Menüs auf 0, um es an die Breite des Buttons anzupassen
+        evoMenu.style.minWidth = '0';
 
-        alleEntwicklungen.forEach(entwicklung => { // Iteriert über jede Entwicklung und erstellt einen Button im Dropdown-Menü
+        alleEntwicklungen.forEach(entwicklung => {
             const li = document.createElement('li');
             const itemBtn = document.createElement('button');
             itemBtn.type = 'button';
@@ -493,10 +491,10 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
             itemBtn.innerText = aktuelleSprache === 'de' ? entwicklung.deName : entwicklung.enName;
             itemBtn.onclick = () => {
                 ladeUndOeffneModal(entwicklung.apiName, evoToggle);
-            }; // onclick-Event, um die Modalansicht für die ausgewählte Entwicklung zu laden
+            };
             li.appendChild(itemBtn);
             evoMenu.appendChild(li);
-        }); // Iteriert über jede Entwicklung und erstellt einen Button im Dropdown-Menü
+        });
 
         evoDropdown.appendChild(evoToggle);
         evoDropdown.appendChild(evoMenu);
@@ -504,10 +502,10 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
 
         // 2. DROPDOWN: FORMEN
         const formDropdown = document.createElement('div');
-        formDropdown.className = 'dropdown w-100'; // Erstellt ein Dropdown für die Formen
+        formDropdown.className = 'dropdown w-100';
 
-        if (varianten.length > 1) { // Prüft, ob es mehr als eine Form gibt
-            const formToggle = document.createElement('button'); // Erstellt den Toggle-Button für das Dropdown
+        if (varianten.length > 1) {
+            const formToggle = document.createElement('button');
             formToggle.type = 'button';
             formToggle.className = 'btn btn-outline-dark btn-sm dropdown-toggle w-100';
             formToggle.setAttribute('data-bs-toggle', 'dropdown');
@@ -517,11 +515,11 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
                 ? `Formen (${varianten.length})`
                 : `Forms (${varianten.length})`;
 
-            const formMenu = document.createElement('ul'); // Erstellt das Menü für das Dropdown
+            const formMenu = document.createElement('ul');
             formMenu.className = 'dropdown-menu w-100 position-static mt-1 shadow-sm';
-            formMenu.style.minWidth = '0'; // Setzt die minimale Breite des Menüs auf 0, um es an die Breite des Buttons anzupassen
+            formMenu.style.minWidth = '0';
 
-            varianten.forEach(variante => { // Iteriert über jede Form und erstellt einen Button im Dropdown-Menü
+            varianten.forEach(variante => {
                 const li = document.createElement('li');
                 const itemBtn = document.createElement('button');
                 itemBtn.type = 'button';
@@ -530,21 +528,21 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
                     variante.pokemon.name,
                     basisSpeciesDaten.name,
                     variante.is_default
-                ); // Formatiert den Text des Buttons basierend auf dem Namen der Form, dem Namen der Basis-Spezies und ob es die Standardform ist
+                );
                 itemBtn.onclick = () => {
                     if (variante.is_default) {
                         ladeUndOeffneModal(ursprungApiName, formToggle);
                     } else {
                         oeffneFormVergleich(ursprungApiName, variante.pokemon.name, formToggle);
-                    } // onclick-Event, um die Modalansicht für die ausgewählte Form zu laden, entweder die Standardform oder den Vergleich der Formen
-                }; // onclick-Event, um die Modalansicht für die ausgewählte Form zu laden, entweder die Standardform oder den Vergleich der Formen
+                    }
+                };
                 li.appendChild(itemBtn);
                 formMenu.appendChild(li);
-            }); // Iteriert über jede Form und erstellt einen Button im Dropdown-Menü
+            });
 
             formDropdown.appendChild(formToggle);
             formDropdown.appendChild(formMenu);
-        } else { // Wenn es keine weiteren Formen gibt, wird ein deaktivierter Button angezeigt
+        } else {
             const keineFormenBtn = document.createElement('button');
             keineFormenBtn.type = 'button';
             keineFormenBtn.className = 'btn btn-outline-secondary btn-sm w-100';
@@ -553,56 +551,56 @@ async function dreheKarte(pokemonId, evolutionUrl) { // async Funktion, um die K
                 ? 'Keine weiteren Formen'
                 : 'No other forms';
             formDropdown.appendChild(keineFormenBtn);
-        } // Wenn es keine weiteren Formen gibt, wird ein deaktivierter Button angezeigt
+        }
 
         container.appendChild(formDropdown);
         container.dataset.geladen = "true";
     } catch (fehler) {
         console.error('Fehler in dreheKarte:', fehler);
         container.innerHTML = '<span class="text-danger small">Error</span>';
-    } // catch-Block, um Fehler bei der API-Anfrage abzufangen und eine Fehlermeldung anzuzeigen
+    }
 }
 
-// --- E6: Modal laden (Einzel-, Gegner- & Formen-Vergleichsansicht) ---
-let aktuellesPokemonLinks = null; // Speichert den API-Namen des Pokémon, das aktuell im linken Panel des Modals angezeigt wird
+// --- E6 & E8: Modal laden (Einzel-, Gegner- & Formen-Vergleichsansicht) ---
+let aktuellesPokemonLinks = null;
 let aktuellesPokemonRechts = null;
-let istFormenVergleich = false; // Flag, um anzuzeigen, ob der Formen-Vergleich aktiv ist
-let letztesFokusElement = null; // Speichert das zuletzt fokussierte Element, um den Fokus nach dem Schließen des Modals zurückzugeben
+let istFormenVergleich = false;
+let letztesFokusElement = null;
 
-function meldeBarrierefreiStatus(nachricht) { // Funktion, um eine Statusmeldung für Screenreader bereitzustellen
+function meldeBarrierefreiStatus(nachricht) {
     const modalBody = document.querySelector('#pokemonModal .modal-body');
-    if (!modalBody) return; // Wenn das Modal-Body-Element nicht gefunden wird, wird die Funktion beendet
+    if (!modalBody) return;
     let liveRegion = document.getElementById('modal-a11y-status');
-    if (!liveRegion) { // Wenn die Live-Region nicht existiert, wird sie erstellt
+    if (!liveRegion) {
         liveRegion = document.createElement('div');
         liveRegion.id = 'modal-a11y-status';
         liveRegion.className = 'visually-hidden';
         liveRegion.setAttribute('role', 'status');
         liveRegion.setAttribute('aria-live', 'polite');
         modalBody.prepend(liveRegion);
-    } // Wenn die Live-Region nicht existiert, wird sie erstellt
+    }
     liveRegion.textContent = '';
     setTimeout(() => {
         liveRegion.textContent = nachricht;
-    }, 50); // Kurze Verzögerung, um sicherzustellen, dass Screenreader die Änderung erkennen
-} // Funktion, um eine Statusmeldung für Screenreader bereitzustellen
+    }, 50);
+}
 
-function aktualisiereModalHeaderZurueckButton(anzeigen) { // Funktion, um den Zurück-Button im Modal-Header anzuzeigen oder zu entfernen
-    const header = document.querySelector('#pokemonModal .modal-header'); // Sucht das Modal-Header-Element
-    if (!header) return; // Wenn das Modal-Header-Element nicht gefunden wird, wird die Funktion beendet
+function aktualisiereModalHeaderZurueckButton(anzeigen) {
+    const header = document.querySelector('#pokemonModal .modal-header');
+    if (!header) return;
 
-    let zurueckBtn = document.getElementById('modalHeaderZurueckBtn'); // Sucht den Zurück-Button im Modal-Header
+    let zurueckBtn = document.getElementById('modalHeaderZurueckBtn');
 
-    if (!anzeigen) { // Wenn der Button nicht angezeigt werden soll, wird er entfernt
+    if (!anzeigen) {
         if (zurueckBtn) zurueckBtn.remove();
         return;
-    } // Wenn der Button angezeigt werden soll, wird er erstellt oder aktualisiert
+    }
 
-    const zurueckText = istFormenVergleich 
+    const zurueckText = istFormenVergleich
         ? (aktuelleSprache === 'de' ? '← Zurück zur Ursprungsform' : '← Back to base form')
         : (aktuelleSprache === 'de' ? '← Vergleich schliessen' : '← Close comparison');
 
-    if (!zurueckBtn) { // Wenn der Button noch nicht existiert, wird er erstellt
+    if (!zurueckBtn) {
         zurueckBtn = document.createElement('button');
         zurueckBtn.id = 'modalHeaderZurueckBtn';
         zurueckBtn.type = 'button';
@@ -615,34 +613,34 @@ function aktualisiereModalHeaderZurueckButton(anzeigen) { // Funktion, um den Zu
         } else {
             header.appendChild(zurueckBtn);
         }
-    } // Wenn der Button bereits existiert, wird nur der Text aktualisiert
+    }
 
     zurueckBtn.innerText = zurueckText;
-} // Wenn der Button bereits existiert, wird nur der Text aktualisiert
+}
 
-async function ladeUndOeffneModal(suchNameAPI, ausloeserElement = null) { // Lädt die Daten des Pokémon und öffnet das Modal
-    if (ausloeserElement) { // Wenn ein auslösendes Element übergeben wurde, wird es gespeichert
-        letztesFokusElement = ausloeserElement; // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
-    } // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
+async function ladeUndOeffneModal(suchNameAPI, ausloeserElement = null) {
+    if (ausloeserElement) {
+        letztesFokusElement = ausloeserElement;
+    }
     schliesseRechts(false);
-    aktuellesPokemonLinks = suchNameAPI; // Setzt das aktuell angezeigte Pokémon im linken Panel des Modals
+    aktuellesPokemonLinks = suchNameAPI;
 
-    const modalElement = document.getElementById('pokemonModal'); // Sucht das Modal-Element
-    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement); // Holt die Bootstrap-Modal-Instanz oder erstellt eine neue, falls sie noch nicht existiert
-    bsModal.show(); // macht das Modal sichtbar, falls es noch nicht geöffnet ist
+    const modalElement = document.getElementById('pokemonModal');
+    const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
+    bsModal.show();
 
-    await ladePokemonInPanel(suchNameAPI, 'links'); // Lädt die Daten des Pokémon in das linke Panel des Modals
-} // Lädt die Daten des Pokémon und öffnet das Modal
+    await ladePokemonInPanel(suchNameAPI, 'links');
+}
 
 async function oeffneFormVergleich(ursprungApiName, gewaehlteFormApiName, ausloeserElement = null) {
-    if (ausloeserElement) { // Wenn ein auslösendes Element übergeben wurde, wird es gespeichert
-        letztesFokusElement = ausloeserElement; // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
-    } // Speichert das Element, das das Modal geöffnet hat, um den Fokus später zurückzugeben
+    if (ausloeserElement) {
+        letztesFokusElement = ausloeserElement;
+    }
     const dialog = document.getElementById('pokemonModalDialog');
     const linksPanel = document.getElementById('modalLinks');
     const rechtsPanel = document.getElementById('modalRechts');
 
-    istFormenVergleich = true; // Setzt das Flag, dass der Formen-Vergleich aktiv ist
+    istFormenVergleich = true;
     aktualisiereModalHeaderZurueckButton(true);
     dialog.classList.add('modal-xl');
     linksPanel.className = 'col-12 col-lg-6';
@@ -653,20 +651,20 @@ async function oeffneFormVergleich(ursprungApiName, gewaehlteFormApiName, ausloe
 
     const modalElement = document.getElementById('pokemonModal');
     const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
-    bsModal.show(); // Stellt sicher, dass das Modal geöffnet ist, falls es noch nicht sichtbar ist
+    bsModal.show();
 
     const linksSchonGeladen = aktuellesPokemonLinks === ursprungApiName && linksPanel.innerHTML.trim() !== '';
     aktuellesPokemonLinks = ursprungApiName;
     aktuellesPokemonRechts = gewaehlteFormApiName;
 
-    if (linksSchonGeladen) { // Wenn das linke Panel bereits die Ursprungsform anzeigt, nur das rechte Panel laden
+    if (linksSchonGeladen) {
         await ladePokemonInPanel(gewaehlteFormApiName, 'rechts');
-    } else { // Wenn das linke Panel noch nicht die Ursprungsform anzeigt, beide Panels laden
-        await Promise.all([ // Beide Panels gleichzeitig laden, um die Ladezeit zu verkürzen
+    } else {
+        await Promise.all([
             ladePokemonInPanel(ursprungApiName, 'links'),
             ladePokemonInPanel(gewaehlteFormApiName, 'rechts')
-        ]); // Beide Panels gleichzeitig laden, um die Ladezeit zu verkürzen
-    } // Wenn das linke Panel bereits die Ursprungsform anzeigt, nur das rechte Panel laden
+        ]);
+    }
 
     const modalBody = document.querySelector('#pokemonModal .modal-body');
     if (modalBody) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
@@ -677,17 +675,17 @@ async function oeffneFormVergleich(ursprungApiName, gewaehlteFormApiName, ausloe
         aktuelleSprache === 'de'
             ? 'Ursprungsform und gewählte Form werden jetzt nebeneinander angezeigt.'
             : 'Base form and selected form are now displayed side by side.'
-    ); // Meldet den Status für Screenreader, dass die Ursprungsform und die gewählte Form jetzt nebeneinander angezeigt werden
-} // Lädt die Daten des Pokémon und öffnet das Modal
+    );
+}
 
-async function zurueckZurUrsprungsform(ursprungApiName) { // Stellt die Ansicht im Modal auf die Ursprungsform zurück
+async function zurueckZurUrsprungsform(ursprungApiName) {
     const linksNeuLaden = aktuellesPokemonLinks !== ursprungApiName;
-    schliesseRechts(false); // Schließt das rechte Panel, ohne den Fokus auf das linke Panel zu setzen
+    schliesseRechts(false);
 
-    if (linksNeuLaden) { // Wenn das linke Panel nicht die Ursprungsform anzeigt, wird es neu geladen
+    if (linksNeuLaden) {
         aktuellesPokemonLinks = ursprungApiName;
         await ladePokemonInPanel(ursprungApiName, 'links');
-    } // Wenn das linke Panel nicht die Ursprungsform anzeigt, wird es neu geladen
+    }
 
     const linksTitel = document.querySelector('#modalLinks h3');
     if (linksTitel) linksTitel.focus();
@@ -695,8 +693,8 @@ async function zurueckZurUrsprungsform(ursprungApiName) { // Stellt die Ansicht 
         aktuelleSprache === 'de'
             ? 'Zurück zur Einzelansicht der Ursprungsform.'
             : 'Returned to single view of the base form.'
-    ); // Meldet den Status für Screenreader, dass die Ansicht im Modal auf die Ursprungsform zurückgestellt wurde
-} // Stellt die Ansicht im Modal auf die Ursprungsform zurück
+    );
+}
 
 async function wechsleFormImModal(ursprungApiName, gewaehlteFormApiName, istDefault, seite) {
     // Wenn zwei verschiedene Pokémon verglichen werden (z. B. Glurak vs. Turtok),
@@ -714,7 +712,7 @@ async function wechsleFormImModal(ursprungApiName, gewaehlteFormApiName, istDefa
             await ladePokemonInPanel(gewaehlteFormApiName, 'rechts');
             const rechtsTitel = document.querySelector('#modalRechts h3');
             if (rechtsTitel) rechtsTitel.focus();
-        } // Wenn die gewählte Form bereits angezeigt wird, keine Aktion durchführen
+        }
 
         meldeBarrierefreiStatus(
             aktuelleSprache === 'de'
@@ -722,31 +720,32 @@ async function wechsleFormImModal(ursprungApiName, gewaehlteFormApiName, istDefa
                 : 'Form updated in comparison. The other Pokémon remains displayed.'
         );
         return;
-    } // Wenn zwei verschiedene Pokémon verglichen werden (z. B. Glurak vs. Turtok), nur die angeklickte Seite auf die gewählte Form umstellen
+    }
 
     // In der Einzelansicht oder im reinen Formen-Vergleich wie gewohnt verhalten
-    if (istDefault) { // Wenn die gewählte Form die Standardform ist, zurück zur Ursprungsform
+    if (istDefault) {
         await zurueckZurUrsprungsform(ursprungApiName);
-    } else { // Wenn die gewählte Form nicht die Standardform ist, den Formen-Vergleich öffnen
+    } else {
         await oeffneFormVergleich(ursprungApiName, gewaehlteFormApiName);
-    } // In der Einzelansicht oder im reinen Formen-Vergleich wie gewohnt verhalten
+    }
 }
-async function oeffneGegner(gegnerApiName, quellSeite) { // Öffnet das rechte Panel im Modal, um ein anderes Pokémon als Gegner anzuzeigen
+
+async function oeffneGegner(gegnerApiName, quellSeite) {
     const dialog = document.getElementById('pokemonModalDialog');
     const linksPanel = document.getElementById('modalLinks');
     const rechtsPanel = document.getElementById('modalRechts');
 
-    istFormenVergleich = false; // Setzt das Flag, dass der Formen-Vergleich nicht aktiv ist
+    istFormenVergleich = false;
     aktualisiereModalHeaderZurueckButton(true);
     dialog.classList.add('modal-xl');
     linksPanel.className = 'col-12 col-lg-6';
     rechtsPanel.classList.remove('d-none');
     document.getElementById('modalHauptTitel').innerText = aktuelleSprache === 'de' ? 'Pokémon Vergleich' : 'Pokémon Comparison';
 
-    if (quellSeite === 'links') { // Wenn das linke Panel die Quelle ist, wird das rechte Panel mit dem Gegner geladen
+    if (quellSeite === 'links') {
         aktuellesPokemonRechts = gegnerApiName;
         await ladePokemonInPanel(gegnerApiName, 'rechts');
-    } else if (quellSeite === 'rechts') { // Wenn das rechte Panel die Quelle ist, wird das linke Panel mit dem Gegner geladen
+    } else if (quellSeite === 'rechts') {
         const altesRechts = aktuellesPokemonRechts;
         aktuellesPokemonLinks = altesRechts;
         aktuellesPokemonRechts = gegnerApiName;
@@ -754,12 +753,13 @@ async function oeffneGegner(gegnerApiName, quellSeite) { // Öffnet das rechte P
         await Promise.all([
             ladePokemonInPanel(altesRechts, 'links'),
             ladePokemonInPanel(gegnerApiName, 'rechts')
-        ]); // Beide Panels gleichzeitig laden, um die Ladezeit zu verkürzen
-    } // Wenn das rechte Panel die Quelle ist, wird das linke Panel mit dem Gegner geladen
-    document.querySelector('#pokemonModal .modal-body').scrollTo({ top: 0, behavior: 'smooth' });
-} // Öffnet das rechte Panel im Modal, um ein anderes Pokémon als Gegner anzuzeigen
+        ]);
+    }
+    const modalBody = document.querySelector('#pokemonModal .modal-body');
+    if (modalBody) modalBody.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-function schliesseRechts(fokusAufLinks = true) { // Schließt das rechte Panel im Modal und gibt den Fokus zurück auf das linke Panel, falls angegeben
+function schliesseRechts(fokusAufLinks = true) {
     aktuellesPokemonRechts = null;
     istFormenVergleich = false;
     aktualisiereModalHeaderZurueckButton(false);
@@ -770,22 +770,22 @@ function schliesseRechts(fokusAufLinks = true) { // Schließt das rechte Panel i
     rechtsPanel.innerHTML = '';
     document.getElementById('modalHauptTitel').innerText = 'Pokémon Details';
 
-    if (fokusAufLinks) { // Wenn der Fokus auf das linke Panel zurückgegeben werden soll, wird der Fokus auf den Titel des linken Panels gesetzt
+    if (fokusAufLinks) {
         const linksTitel = document.querySelector('#modalLinks h3');
         if (linksTitel) linksTitel.focus();
         meldeBarrierefreiStatus(
             aktuelleSprache === 'de'
                 ? 'Vergleich geschlossen. Zurück zur Einzelansicht.'
                 : 'Comparison closed. Returned to single view.'
-        ); // Meldet den Status für Screenreader, dass der Vergleich geschlossen wurde und die Ansicht auf das linke Panel zurückgesetzt wurde
-    } // Wenn der Fokus auf das linke Panel zurückgegeben werden soll, wird der Fokus auf den Titel des linken Panels gesetzt
-} // Schließt das rechte Panel im Modal und gibt den Fokus zurück auf das linke Panel, falls angegeben
+        );
+    }
+}
 
-async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des Pokémon in das angegebene Panel (links oder rechts) im Modal
+async function ladePokemonInPanel(suchNameAPI, seite) {
     const container = document.getElementById(seite === 'links' ? 'modalLinks' : 'modalRechts');
     container.innerHTML = '<div class="p-5 text-center"><span class="spinner-border text-danger" role="status"></span></div>';
 
-    try { // try-Block, um Fehler bei der API-Anfrage abzufangen
+    try {
         const antwort = await fetch(`https://pokeapi.co/api/v2/pokemon/${suchNameAPI}`);
         const pokemon = await antwort.json();
 
@@ -805,11 +805,11 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
         const aktuelleVariante = varianten.find(v => v.pokemon.name === pokemon.name);
         const aktuellesFormLabel = varianten.length > 1
             ? formatiereFormLabel(pokemon.name, speciesDaten.name, Boolean(aktuelleVariante && aktuelleVariante.is_default))
-            : ''; // Formatiert den Label-Text für die aktuelle Form, falls es mehrere Formen gibt
+            : '';
 
         const formBadgeHTML = aktuellesFormLabel
             ? `<div class="mb-2"><span class="badge ${aktuelleVariante && aktuelleVariante.is_default ? 'bg-dark' : 'bg-danger'}">${aktuellesFormLabel}</span></div>`
-            : ''; // Erstellt den HTML-Code für das Form-Badge, falls es mehrere Formen gibt
+            : '';
 
         // Typ-Badges direkt im Modal anzeigen (wichtig für Formen mit geänderten Typen wie Burmadame)
         let modalTypHTML = '<div class="d-flex justify-content-center flex-wrap gap-1 mb-2">';
@@ -817,26 +817,26 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
             const eng = typInfo.type.name;
             const anzeigeTyp = aktuelleSprache === 'de' ? (typUebersetzung[eng] || eng) : eng;
             modalTypHTML += `<span class="typ-badge typ-${eng} text-capitalize">${anzeigeTyp}</span>`;
-        }); // Iteriert über jeden Typ des Pokémon und erstellt ein Badge für jeden Typ
-        modalTypHTML += '</div>'; // Schließt das Typ-Badge-Container-Div
+        });
+        modalTypHTML += '</div>';
 
         // Weitere Formen als barrierefreie Auswahl-Leiste anzeigen
-        let weitereFormenHTML = ''; // Initialisiert den HTML-Code für die Leiste mit weiteren Formen
-        if (varianten.length > 1) { // Wenn es mehr als eine Form gibt, wird die Leiste mit weiteren Formen erstellt
+        let weitereFormenHTML = '';
+        if (varianten.length > 1) {
             const formenTitel = aktuelleSprache === 'de' ? 'Weitere Formen anzeigen:' : 'Show other forms:';
             const buttonsHTML = varianten.map(variante => {
                 const formLabel = formatiereFormLabel(variante.pokemon.name, speciesDaten.name, variante.is_default);
                 const istAktiv = variante.pokemon.name === pokemon.name;
                 const klickAktion = `wechsleFormImModal('${ursprungApiName}', '${variante.pokemon.name}', ${Boolean(variante.is_default)}, '${seite}')`;
 
-                return ` 
+                return `
                     <button type="button"
                             class="btn btn-sm ${istAktiv ? 'btn-danger' : 'btn-outline-dark'}"
                             ${istAktiv ? 'aria-current="true"' : ''}
                             onclick="${klickAktion}">
                         ${formLabel}
                     </button>`;
-            }).join(''); // Erstellt einen Button für jede Form, wobei die aktuelle Form hervorgehoben wird und die Klickaktion die Funktion zum Wechseln der Form aufruft
+            }).join('');
 
             weitereFormenHTML = `
                 <div class="bg-light border rounded p-2 mb-3 text-start" role="region" aria-label="${formenTitel}">
@@ -844,65 +844,65 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                     <div class="d-flex flex-wrap gap-1">${buttonsHTML}</div>
                 </div>
             `;
-        } // Wenn es mehr als eine Form gibt, wird die Leiste mit weiteren Formen erstellt
+        }
 
         let infoObj = speciesDaten.flavor_text_entries.find(entry => entry.language.name === aktuelleSprache);
         let fallbackGenutzt = false;
         if (!infoObj && aktuelleSprache === 'de') {
             infoObj = speciesDaten.flavor_text_entries.find(entry => entry.language.name === 'en');
             fallbackGenutzt = true;
-        } // Wenn keine Beschreibung in der aktuellen Sprache gefunden wird, wird auf Englisch zurückgegriffen (nur für Deutsch)
+        }
         let infoText = infoObj
             ? infoObj.flavor_text.replace(/[\n\f\r]/g, ' ')
             : (aktuelleSprache === 'de' ? 'Keine Beschreibung verfügbar.' : 'No description available.');
         if (fallbackGenutzt) {
             infoText += ' (Beschreibung in der API aktuell nur auf Englisch verfügbar)';
-        } // Wenn auf Englisch zurückgegriffen wurde, wird ein Hinweis hinzugefügt
+        }
 
         // Geschlecht inkl. erklärendem Satz berechnen
         let geschlechtHTML = '';
         let geschlechtSatz = '';
         const rate = speciesDaten.gender_rate;
 
-        if (rate === -1) { // Geschlechtslos
+        if (rate === -1) {
             geschlechtHTML = `<span class="badge bg-secondary">${aktuelleSprache === 'de' ? 'Geschlechtslos' : 'Genderless'}</span>`;
             geschlechtSatz = aktuelleSprache === 'de'
                 ? `${anzeigeName} ist geschlechtslos.`
                 : `${anzeigeName} is genderless.`;
-        } else { // Geschlecht vorhanden
+        } else {
             const weiblichProzent = (rate / 8) * 100;
             const maennlichProzent = 100 - weiblichProzent;
 
-            if (maennlichProzent > 0) { // Wenn es männliche Exemplare gibt, wird ein Badge für männlich erstellt
+            if (maennlichProzent > 0) {
                 geschlechtHTML += `<span class="badge bg-primary me-1" aria-label="Männlich">♂ ${maennlichProzent}%</span>`;
-            } // Wenn es weibliche Exemplare gibt, wird ein Badge für weiblich erstellt
-            if (weiblichProzent > 0) { // Wenn es weibliche Exemplare gibt, wird ein Badge für weiblich erstellt
+            }
+            if (weiblichProzent > 0) {
                 geschlechtHTML += `<span class="badge bg-danger" aria-label="Weiblich">♀ ${weiblichProzent}%</span>`;
-            } // Wenn es männliche Exemplare gibt, wird ein Badge für männlich erstellt
+            }
 
-            if (maennlichProzent === 100) { // Wenn alle Exemplare männlich sind, wird ein entsprechender Satz erstellt
+            if (maennlichProzent === 100) {
                 geschlechtSatz = aktuelleSprache === 'de'
                     ? `100 % der Exemplare von ${anzeigeName} sind männlich.`
-                    : `100% of ${anzeigeName} are male.`; // Wenn alle Exemplare männlich sind, wird ein entsprechender Satz erstellt
-            } else if (weiblichProzent === 100) { // Wenn alle Exemplare weiblich sind, wird ein entsprechender Satz erstellt
-                geschlechtSatz = aktuelleSprache === 'de' 
+                    : `100% of ${anzeigeName} are male.`;
+            } else if (weiblichProzent === 100) {
+                geschlechtSatz = aktuelleSprache === 'de'
                     ? `100 % der Exemplare von ${anzeigeName} sind weiblich.`
                     : `100% of ${anzeigeName} are female.`;
-            } else { // Wenn es sowohl männliche als auch weibliche Exemplare gibt, wird ein Satz mit beiden Prozentangaben erstellt
+            } else {
                 geschlechtSatz = aktuelleSprache === 'de'
                     ? `Bei ${anzeigeName} sind ${maennlichProzent} % der Exemplare männlich und ${weiblichProzent} % weiblich.`
                     : `For ${anzeigeName}, ${maennlichProzent}% are male and ${weiblichProzent}% are female.`;
-            } // Wenn es sowohl männliche als auch weibliche Exemplare gibt, wird ein Satz mit beiden Prozentangaben erstellt
-        } // Geschlecht inkl. erklärendem Satz berechnen
+            }
+        }
         geschlechtHTML += `<div class="small text-muted mt-1">${geschlechtSatz}</div>`;
 
-// Grösse, Gewicht & Basiswerte als Bootstrap-Fortschrittsbalken (Progress)
+        // Grösse, Gewicht & Basiswerte als Bootstrap-Fortschrittsbalken (Progress)
         const groesseMeter = pokemon.height ? (pokemon.height / 10).toFixed(1) : '-';
         const gewichtKg = pokemon.weight ? (pokemon.weight / 10).toFixed(1) : '-';
         const groesseText = aktuelleSprache === 'de' ? groesseMeter.replace('.', ',') : groesseMeter;
         const gewichtText = aktuelleSprache === 'de' ? gewichtKg.replace('.', ',') : gewichtKg;
 
-        let gesamtWert = 0; // Variable, um die Summe der Basiswerte zu berechnen
+        let gesamtWert = 0;
         const statZeilenHTML = (pokemon.stats || []).map(s => {
             const wert = s.base_stat;
             gesamtWert += wert;
@@ -912,14 +912,14 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                 : statKey;
             const prozent = Math.min(100, Math.round((wert / 255) * 100));
 
-            let balkenFarbe = 'bg-danger'; // Standardfarbe für niedrige Werte
+            let balkenFarbe = 'bg-danger';
             if (wert >= 110) {
                 balkenFarbe = 'bg-success';
             } else if (wert >= 80) {
                 balkenFarbe = 'bg-info';
             } else if (wert >= 55) {
                 balkenFarbe = 'bg-warning';
-            } // Setzt die Farbe des Fortschrittsbalkens basierend auf dem Wert der Basiswerte
+            }
 
             return `
                 <div class="d-flex align-items-center gap-2 mb-1">
@@ -930,9 +930,9 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                          aria-valuenow="${wert}" aria-valuemin="0" aria-valuemax="255"
                          style="height: 10px;">
                         <div class="progress-bar ${balkenFarbe}" style="width: ${prozent}%;"></div>
-                    </div> 
-                </div>`; // Erstellt eine Zeile für jeden Basiswert mit dem Namen, dem Wert und einem Fortschrittsbalken, der die relative Stärke des Wertes anzeigt
-        }).join(''); // Verbindet alle Zeilen der Basiswerte zu einem einzigen HTML-String
+                    </div>
+                </div>`;
+        }).join('');
 
         const basiswerteHTML = `
             <div class="border rounded p-2 mb-3 text-start">
@@ -946,11 +946,11 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                 </div>
                 ${statZeilenHTML}
             </div>
-        `; // Erstellt den HTML-Code für die Anzeige der Grösse, des Gewichts und der Basiswerte des Pokémon, einschließlich der Gesamtwerte und der Fortschrittsbalken für jeden Basiswert
+        `;
 
         // Fähigkeiten
-        let faehigkeitenHTML = '<ul class="list-group list-group-flush">'; // Initialisiert den HTML-Code für die Liste der Fähigkeiten des Pokémon
-        for (let f of pokemon.abilities) { // Iteriert über jede Fähigkeit des Pokémon
+        let faehigkeitenHTML = '<ul class="list-group list-group-flush">';
+        for (let f of pokemon.abilities) {
             const abilityAntwort = await fetch(f.ability.url);
             const abilityDaten = await abilityAntwort.json();
             const langObj = abilityDaten.names.find(n => n.language.name === aktuelleSprache);
@@ -963,16 +963,16 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                 <li class="list-group-item text-start">
                     <strong class="text-capitalize">${anzeigeFaehigkeit}${versteckt}</strong><br>
                     <small class="text-muted">${anzeigeDesc}</small>
-                </li>`; // Erstellt eine Listeneintrag für jede Fähigkeit des Pokémon, einschließlich des Namens, einer Beschreibung und einem Hinweis, ob die Fähigkeit versteckt ist
-        } // Schließt die Liste der Fähigkeiten des Pokémon
-        faehigkeitenHTML += '</ul>'; 
+                </li>`;
+        }
+        faehigkeitenHTML += '</ul>';
 
         // Attacken (Auswahl von 5)
         let attackenHTML = '<ul class="list-group list-group-flush">';
         const limitierteAttacken = pokemon.moves.slice(0, 5);
         if (limitierteAttacken.length === 0) {
             attackenHTML += `<li class="list-group-item text-muted">${aktuelleSprache === 'de' ? 'Keine Attacken gefunden.' : 'No moves found.'}</li>`;
-        } else { // Wenn keine Attacken gefunden wurden, wird eine entsprechende Nachricht angezeigt
+        } else {
             for (let m of limitierteAttacken) {
                 const moveAntwort = await fetch(m.move.url);
                 const moveDaten = await moveAntwort.json();
@@ -991,29 +991,29 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                             ${aktuelleSprache === 'de' ? 'Stärke' : 'Power'}: ${power} |
                             ${aktuelleSprache === 'de' ? 'Genauigkeit' : 'Accuracy'}: ${accuracy}
                         </small>
-                    </li>`; // Erstellt eine Listeneintrag für jede Attacke des Pokémon, einschließlich des Namens, der Stärke, der Genauigkeit und des Typs der Attacke
+                    </li>`;
             }
         }
-        attackenHTML += '</ul>'; // Schließt die Liste der Attacken des Pokémon
+        attackenHTML += '</ul>';
 
         // Stärken & Schwächen
         const schwaechenSet = new Set();
         const resistenzenSet = new Set();
         const staerkenSet = new Set();
-        for (let t of pokemon.types) { // Iteriert über jeden Typ des Pokémon, um die Stärken und Schwächen zu berechnen
+        for (let t of pokemon.types) {
             const typAntwort = await fetch(t.type.url);
             const typDaten = await typAntwort.json();
             typDaten.damage_relations.double_damage_from.forEach(x => schwaechenSet.add(x.name));
             typDaten.damage_relations.half_damage_from.forEach(x => resistenzenSet.add(x.name));
             typDaten.damage_relations.no_damage_from.forEach(x => resistenzenSet.add(x.name));
             typDaten.damage_relations.double_damage_to.forEach(x => staerkenSet.add(x.name));
-        } // Iteriert über jeden Typ des Pokémon, um die Stärken und Schwächen zu berechnen
-        resistenzenSet.forEach(res => schwaechenSet.delete(res)); // Entfernt Typen, die sowohl als Schwäche als auch als Resistenz auftreten, aus der Schwächenliste
+        }
+        resistenzenSet.forEach(res => schwaechenSet.delete(res));
 
-        const baueTypListe = (typSet) => { // Funktion, um eine Liste von Typen als HTML zu erstellen
+        const baueTypListe = (typSet) => {
             if (typSet.size === 0) return `<p class="text-muted small mb-2">${aktuelleSprache === 'de' ? 'Keine besonderen.' : 'None.'}</p>`;
             let html = '<div class="d-flex flex-column gap-2 mb-3">';
-            typSet.forEach(engTyp => { // Iteriert über jeden Typ im Set, um die Anzeige zu erstellen
+            typSet.forEach(engTyp => {
                 const anzeigeTyp = aktuelleSprache === 'de' ? (typUebersetzung[engTyp] || engTyp) : engTyp;
                 const gegner = typBeispielGegner[engTyp];
                 const gegnerName = gegner ? (aktuelleSprache === 'de' ? gegner.de : gegner.en) : '';
@@ -1025,33 +1025,31 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                             <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="oeffneGegner('${gegner.api}', '${seite}')">
                                 ${aktuelleSprache === 'de' ? 'z.B.' : 'e.g.'} ${gegnerName} ↗
                             </button>` : ''}
-                    </div>`; // Erstellt eine Zeile für jeden Typ, einschließlich eines Buttons, um ein Beispiel-Gegner-Pokémon zu öffnen, falls verfügbar
+                    </div>`;
             });
-            html += '</div>'; // Schließt das Container-Div für die Typ-Liste
-            return html; // Gibt den HTML-Code für die Typ-Liste zurück
-        }; // Funktion, um eine Liste von Typen als HTML zu erstellen
+            html += '</div>';
+            return html;
+        };
 
         const staerkenHTML = `
             <h5 class="fw-bold text-danger small mb-2">${aktuelleSprache === 'de' ? 'Schwach gegen (2× Schaden):' : 'Weak against (2× damage):'}</h5>
             ${baueTypListe(schwaechenSet)}
             <h5 class="fw-bold text-success small mb-2">${aktuelleSprache === 'de' ? 'Stark gegen (2× Schaden):' : 'Strong against (2× damage):'}</h5>
             ${baueTypListe(staerkenSet)}
-        `; // Erstellt den HTML-Code für die Anzeige der Stärken und Schwächen des Pokémon, einschließlich der Typen, gegen die es schwach oder stark ist
+        `;
 
         container.innerHTML = `
             <div class="text-center position-relative">
                 <h3 class="fw-bold text-capitalize fs-4 mb-1" tabindex="-1">${anzeigeName}</h3>
                 ${formBadgeHTML}
                 <div class="d-flex align-items-center justify-content-center mb-2" style="height: 180px;">
-                    <img src="${bildUrl}" alt="${anzeigeName}${aktuellesFormLabel ? ' – ' + aktuellesFormLabel : ''}" class="img-fluid mh-100">
+                    <img src="${bildUrl}" decoding="async" alt="${anzeigeName}${aktuellesFormLabel ? ' – ' + aktuellesFormLabel : ''}" class="img-fluid mh-100">
                 </div>
                 ${modalTypHTML}
                 <div class="mb-2">${geschlechtHTML}</div>
                 <p class="text-muted small fst-italic mb-3">${infoText}</p>
                 ${weitereFormenHTML}
                 ${basiswerteHTML}
-
-                <div class="accordion text-start" id="accordion-${seite}">
 
                 <div class="accordion text-start" id="accordion-${seite}">
                     <div class="accordion-item">
@@ -1088,73 +1086,74 @@ async function ladePokemonInPanel(suchNameAPI, seite) { // Lädt die Daten des P
                     </div>
                 </div>
             </div>
-        `; // Setzt den inneren HTML-Inhalt des Containers auf die erstellte HTML-Struktur, die alle Informationen über das Pokémon enthält
-    } catch (fehler) { // Fehlerbehandlung, falls die API-Anfrage fehlschlägt
+        `;
+    } catch (fehler) {
         container.innerHTML = `<p class="text-danger text-center">${aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading.'}</p>`;
-    } // Fehlerbehandlung, falls die API-Anfrage fehlschlägt
+    }
 }
 
 // --- Filter- & Sortier-Logik ---
-function datenFilternUndSortieren() { // Filtert und sortiert die Pokémon-Daten basierend auf dem Suchbegriff und dem ausgewählten Typ
-    const suchbegriff = suchfeld.value.trim().toLowerCase(); // Der Suchbegriff aus dem Suchfeld, in Kleinbuchstaben umgewandelt
-    const gewaehlterTyp = typFilter.value; // Der ausgewählte Typ aus dem Dropdown-Menü
+function datenFilternUndSortieren() {
+    const suchbegriff = suchfeld.value.trim().toLowerCase();
+    const gewaehlterTyp = typFilter.value;
 
-    let gefiltert = aktuellePokemonDaten; // Startet mit allen aktuellen Pokémon-Daten
+    let gefiltert = aktuellePokemonDaten;
 
-    if (suchbegriff === '') { // Wenn kein Suchbegriff eingegeben wurde, wird nur nach Typ gefiltert
+    if (suchbegriff === '') {
         if (gewaehlterTyp !== 'alle') {
             gefiltert = gefiltert.filter(p => p.types.some(t => t.type.name === gewaehlterTyp));
-        } // Wenn ein Suchbegriff eingegeben wurde, wird nach Name und Typ gefiltert
-    } else { // Wenn ein Suchbegriff eingegeben wurde, wird nach Name und Typ gefiltert
+        }
+    } else {
         gefiltert = gefiltert.filter(p => {
             const suchName = aktuelleSprache === 'de' ? p.nameDE.toLowerCase() : p.nameEN.toLowerCase();
             return suchName.includes(suchbegriff);
-        }); // Filtert die Pokémon-Daten basierend auf dem Suchbegriff im Namen (je nach aktueller Sprache)
-    } // Wenn ein Suchbegriff eingegeben wurde, wird nach Name und Typ gefiltert
+        });
+    }
 
-    if (alphabetischSortiert) { // Wenn die alphabetische Sortierung aktiviert ist, werden die gefilterten Pokémon-Daten alphabetisch nach dem Namen in der aktuellen Sprache sortiert
-        gefiltert.sort((a, b) => { // Sortiert die gefilterten Pokémon-Daten alphabetisch basierend auf dem Namen in der aktuellen Sprache
+    if (alphabetischSortiert) {
+        gefiltert.sort((a, b) => {
             const nameA = aktuelleSprache === 'de' ? a.nameDE : a.nameEN;
             const nameB = aktuelleSprache === 'de' ? b.nameDE : b.nameEN;
-            return nameA.localeCompare(nameB); // Verwendet localeCompare, um die Namen korrekt zu vergleichen, auch bei Sonderzeichen
-        }); // Sortiert die gefilterten Pokémon-Daten alphabetisch basierend auf dem Namen in der aktuellen Sprache
-    } else { // Wenn die alphabetische Sortierung deaktiviert ist, werden die gefilterten Pokémon-Daten nach der ID sortiert
+            return nameA.localeCompare(nameB);
+        });
+    } else {
         gefiltert.sort((a, b) => a.id - b.id);
-    } // Sortiert die gefilterten Pokémon-Daten nach der ID, um die ursprüngliche Reihenfolge beizubehalten
-    zeigePokemon(gefiltert); // Zeigt die gefilterten und sortierten Pokémon-Daten im Raster an
-} // Filtert und sortiert die Pokémon-Daten basierend auf dem Suchbegriff und dem ausgewählten Typ
+    }
+    zeigePokemon(gefiltert);
+}
 
 // --- Globale Suche ---
-let suchTimer; // Timer-Variable, um die Eingabe im Suchfeld zu verzögern und unnötige API-Anfragen zu vermeiden
+let suchTimer;
 
 suchfeld.addEventListener('input', () => {
-    clearTimeout(suchTimer); // Löscht den vorherigen Timer, um die Suche zu verzögern und unnötige API-Anfragen zu vermeiden
+    clearTimeout(suchTimer);
 
     suchTimer = setTimeout(async () => {
-        const suchbegriff = suchfeld.value.trim().toLowerCase(); // Der Suchbegriff aus dem Suchfeld, in Kleinbuchstaben umgewandelt
+        const suchbegriff = suchfeld.value.trim().toLowerCase();
 
         if (suchbegriff === '') {
-            datenFilternUndSortieren(); // Wenn das Suchfeld leer ist, werden die Pokémon-Daten nur nach Typ gefiltert und sortiert
-            return; 
-        } // Wenn ein Suchbegriff eingegeben wurde, wird zuerst lokal nach passenden Pokémon gesucht
+            datenFilternUndSortieren();
+            return;
+        }
 
         let lokalGefunden = aktuellePokemonDaten.filter(p => {
             const suchName = aktuelleSprache === 'de' ? p.nameDE.toLowerCase() : p.nameEN.toLowerCase();
             return suchName.includes(suchbegriff);
-        }); // Filtert die aktuellen Pokémon-Daten lokal basierend auf dem Suchbegriff im Namen (je nach aktueller Sprache)
+        });
 
         if (lokalGefunden.length > 0) {
             zeigePokemon(lokalGefunden);
             return;
-        } // Wenn keine lokalen Treffer gefunden wurden, wird die API nach passenden Pokémon durchsucht
+        }
 
         const lexiconTrefferNamen = Object.keys(pokemonLexikon).filter(name => name.includes(suchbegriff));
 
         if (lexiconTrefferNamen.length > 0) {
+            const vorgangId = ++aktuellerLadeVorgang;
             statusMeldung.innerText = aktuelleSprache === 'de' ? 'Lade Treffer...' : 'Loading matches...';
-            kartenRaster.innerHTML = ''; // Leert das Raster, um Platz für die neuen Treffer zu schaffen
+            kartenRaster.innerHTML = '';
 
-            try { // try-Block, um Fehler bei der API-Anfrage abzufangen
+            try {
                 const anfragen = lexiconTrefferNamen.map(async (trefferName) => {
                     const pokemonId = pokemonLexikon[trefferName];
                     const basisAntwort = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokemonId}`);
@@ -1168,54 +1167,58 @@ suchfeld.addEventListener('input', () => {
                     basisDaten.nameDE = deName ? deName.name : basisDaten.name;
                     basisDaten.evolutionUrl = artDaten.evolution_chain.url;
 
-                    return basisDaten; // Gibt die vollständigen Pokémon-Daten zurück, einschließlich der deutschen und englischen Namen sowie der Evolutionskette-URL
-                }); // Erstellt ein Array von Promises, um die Daten für jedes gefundene Pokémon asynchron zu laden
+                    return basisDaten;
+                });
 
                 const geladeneLexikonPokemon = await Promise.all(anfragen);
+                if (vorgangId !== aktuellerLadeVorgang) return;
+
                 statusMeldung.innerText = '';
                 zeigePokemon(geladeneLexikonPokemon);
-            } catch (fehler) { // Fehlerbehandlung, falls die API-Anfrage fehlschlägt
-                statusMeldung.innerText = aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading.';
-            } // Fehlerbehandlung, falls die API-Anfrage fehlschlägt
-        } else { // Wenn keine Treffer im Lexikon gefunden wurden, wird eine entsprechende Meldung angezeigt
+            } catch (fehler) {
+                if (vorgangId === aktuellerLadeVorgang) {
+                    statusMeldung.innerText = aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading.';
+                }
+            }
+        } else {
             kartenRaster.innerHTML = '';
             statusMeldung.innerText = aktuelleSprache === 'de'
                 ? 'Nicht gefunden. (Evtl. noch nicht im Lexikon eingetragen)'
                 : 'Not found.';
-        } // Wenn keine Treffer im Lexikon gefunden wurden, wird eine entsprechende Meldung angezeigt
-    }, 500); // Verzögert die Suche um 500 Millisekunden, um unnötige API-Anfragen zu vermeiden, während der Benutzer tippt
-}); // Verzögert die Suche um 500 Millisekunden, um unnötige API-Anfragen zu vermeiden, während der Benutzer tippt
+        }
+    }, 500);
+});
 
 // --- UI-Übersetzung (DE & EN) ---
-function aktualisiereSortierButtonText() { // Aktualisiert den Text des Sortier-Buttons basierend auf der aktuellen Sprache und dem Sortiermodus
-    if (aktuelleSprache === 'de') { // Wenn die aktuelle Sprache Deutsch ist, wird der Text des Sortier-Buttons auf Deutsch gesetzt
+function aktualisiereSortierButtonText() {
+    if (aktuelleSprache === 'de') {
         sortierButton.innerText = alphabetischSortiert ? 'Sortieren 1-9 ↕' : 'Sortieren A-Z ↕';
-    } else { // Wenn die aktuelle Sprache Englisch ist, wird der Text des Sortier-Buttons auf Englisch gesetzt
+    } else {
         sortierButton.innerText = alphabetischSortiert ? 'Sort 1-9 ↕' : 'Sort A-Z ↕';
-    } // Setzt den Text des Sortier-Buttons basierend auf dem aktuellen Sortiermodus (alphabetisch oder nach ID)
-} // Aktualisiert den Text des Sortier-Buttons basierend auf der aktuellen Sprache und dem Sortiermodus
+    }
+}
 
-function aktualisiereFilterSprache() { // Übersetzt die Filter-Elemente (Suchfeld, Typ-Filter, Generation-Filter, Trainer-Filter) basierend auf der aktuellen Sprache
+function aktualisiereFilterSprache() {
     // 1. Suchfeld
     suchfeld.placeholder = aktuelleSprache === 'de' ? 'Pokémon suchen...' : 'Search Pokémon...';
 
     // 2. Typ-Filter ("Alle Typen" + alle 18 Typen)
-    if (typFilter) { // Überprüft, ob der Typ-Filter existiert, bevor die Optionen aktualisiert werden
+    if (typFilter) {
         Array.from(typFilter.options).forEach(opt => {
             if (opt.value === 'alle') {
                 opt.text = aktuelleSprache === 'de' ? 'Alle Typen' : 'All Types';
-            } else { // Übersetzt die Typen basierend auf der aktuellen Sprache
+            } else {
                 const text = aktuelleSprache === 'de'
                     ? (typUebersetzung[opt.value] || opt.value)
                     : opt.value;
                 opt.text = text.charAt(0).toUpperCase() + text.slice(1);
-            } // Übersetzt die Typen basierend auf der aktuellen Sprache und setzt den ersten Buchstaben auf Großbuchstaben
-        }); // Iteriert über jede Option im Typ-Filter und aktualisiert den Text basierend auf der aktuellen Sprache
-    } // Überprüft, ob der Typ-Filter existiert, bevor die Optionen aktualisiert werden
+            }
+        });
+    }
 
     // 3. Generation-Filter (inkl. Einall <-> Unova)
-    if (genFilter) { // Überprüft, ob der Generation-Filter existiert, bevor die Optionen aktualisiert werden
-        const genTexte = { // Übersetzungen für die Generationen
+    if (genFilter) {
+        const genTexte = {
             '1': { de: 'Generation 1 (Kanto)', en: 'Generation 1 (Kanto)' },
             '2': { de: 'Generation 2 (Johto)', en: 'Generation 2 (Johto)' },
             '3': { de: 'Generation 3 (Hoenn)', en: 'Generation 3 (Hoenn)' },
@@ -1225,17 +1228,17 @@ function aktualisiereFilterSprache() { // Übersetzt die Filter-Elemente (Suchfe
             '7': { de: 'Generation 7 (Alola)', en: 'Generation 7 (Alola)' },
             '8': { de: 'Generation 8 (Galar)', en: 'Generation 8 (Galar)' },
             '9': { de: 'Generation 9 (Paldea)', en: 'Generation 9 (Paldea)' }
-        }; // Übersetzungen für die Generationen
+        };
         Array.from(genFilter.options).forEach(opt => {
-            if (genTexte[opt.value]) { // Überprüft, ob es eine Übersetzung für die aktuelle Option gibt
+            if (genTexte[opt.value]) {
                 opt.text = genTexte[opt.value][aktuelleSprache];
-            } // Übersetzt die Generationen basierend auf der aktuellen Sprache
-        }); // Iteriert über jede Option im Generation-Filter und aktualisiert den Text basierend auf der aktuellen Sprache
-    } // Überprüft, ob der Generation-Filter existiert, bevor die Optionen aktualisiert werden
+            }
+        });
+    }
 
     // 4. Trainer-Filter (Kategorien, Trainernamen & dynamischer Übersicht-Text)
-    if (trainerFilter) { // Überprüft, ob der Trainer-Filter existiert, bevor die Optionen aktualisiert werden
-        const trainerOptionTexte = { // Übersetzungen für die Trainer-Optionen
+    if (trainerFilter) {
+        const trainerOptionTexte = {
             'ash':        { de: 'Ash Ketchum', en: 'Ash Ketchum' },
             'misty':      { de: 'Misty', en: 'Misty' },
             'rocko':      { de: 'Rocko', en: 'Brock' },
@@ -1248,50 +1251,50 @@ function aktualisiereFilterSprache() { // Übersetzt die Filter-Elemente (Suchfe
             'gary':       { de: 'Gary Eich', en: 'Gary Oak' },
             'teamRocket': { de: 'Team Rocket (Jessie & James)', en: 'Team Rocket (Jessie & James)' },
             'giovanni':   { de: 'Giovanni (Team Rocket Boss)', en: 'Giovanni (Team Rocket Boss)' }
-        }; // Übersetzungen für die Trainer-Optionen
+        };
 
         Array.from(trainerFilter.options).forEach(opt => {
             if (trainerOptionTexte[opt.value]) {
                 opt.text = trainerOptionTexte[opt.value][aktuelleSprache];
-            } // Übersetzt die Trainer-Optionen basierend auf der aktuellen Sprache
-        }); // Iteriert über jede Option im Trainer-Filter und aktualisiert den Text basierend auf der aktuellen Sprache
+            }
+        });
 
         const gruppenTexte = [
             { de: 'Helden & Begleiter', en: 'Heroes & Companions' },
             { de: 'Champions & Arenaleiter', en: 'Champions & Gym Leaders' },
             { de: 'Rivalen & Schurken', en: 'Rivals & Villains' }
-        ]; // Übersetzungen für die Trainer-Gruppen
+        ];
         trainerFilter.querySelectorAll('optgroup').forEach((gruppe, index) => {
             if (gruppenTexte[index]) {
                 gruppe.label = gruppenTexte[index][aktuelleSprache];
-            } // Übersetzt die Trainer-Gruppen basierend auf der aktuellen Sprache
-        }); // Iteriert über jede Optgroup im Trainer-Filter und aktualisiert das Label basierend auf der aktuellen Sprache
+            }
+        });
 
         aktualisiereTrainerStandardOption(trainerFilter.value);
         if (trainerFilter.value) {
             aktualisiereTrainerBanner(trainerFilter.value);
-        } // Aktualisiert die Trainer-Standardoption und das Banner basierend auf der aktuellen Auswahl im Trainer-Filter
-    } // Überprüft, ob der Trainer-Filter existiert, bevor die Optionen aktualisiert werden
+        }
+    }
 
     // 5. Sortier-Button
     aktualisiereSortierButtonText();
-} // Übersetzt die Filter-Elemente (Suchfeld, Typ-Filter, Generation-Filter, Trainer-Filter) basierend auf der aktuellen Sprache
+}
 
 // --- Typ-Karten Modal ---
 function formatiereTypText(text) {
     return text
-    .replace(' Nutzen:', '<br><strong class="text-danger d-inline-block mt-2">Nutzen:</strong>')
-    .replace(' Utility:', '<br><strong class="text-danger d-inline-block mt-2">Utility:</strong>');
-} // Formatiert den Text der Typ-Erklärungen, indem bestimmte Schlüsselwörter hervorgehoben und in neue Zeilen umgebrochen werden
+        .replace(' Nutzen:', '<br><strong class="text-danger d-inline-block mt-2">Nutzen:</strong>')
+        .replace(' Utility:', '<br><strong class="text-danger d-inline-block mt-2">Utility:</strong>');
+}
 
-function oeffneTypKarte(engTyp) { // Öffnet das Modal-Fenster für die Typ-Karte basierend auf dem englischen Typnamen
-    const dialog = document.getElementById('typModalDialog'); // Holt das Dialog-Element des Modals
-    dialog.classList.remove('modal-lg'); // Entfernt die Klasse "modal-lg", um das Modal-Fenster in der Standardgröße anzuzeigen
+function oeffneTypKarte(engTyp) {
+    const dialog = document.getElementById('typModalDialog');
+    dialog.classList.remove('modal-lg');
 
     const anzeigeTyp = aktuelleSprache === 'de' ? (typUebersetzung[engTyp] || engTyp) : engTyp;
     const rohText = typErklaerungen[engTyp]
         ? (aktuelleSprache === 'de' ? typErklaerungen[engTyp].de : typErklaerungen[engTyp].en)
-        : ''; // Holt den Text der Typ-Erklärung basierend auf der aktuellen Sprache; falls keine Erklärung vorhanden ist, wird ein leerer String verwendet
+        : '';
 
     document.getElementById('typModalTitel').innerText = aktuelleSprache === 'de' ? `Typ: ${anzeigeTyp}` : `Type: ${anzeigeTyp}`;
     document.getElementById('typModalInhalt').innerHTML = `
@@ -1300,20 +1303,20 @@ function oeffneTypKarte(engTyp) { // Öffnet das Modal-Fenster für die Typ-Kart
                 <span class="typ-badge typ-${engTyp} fs-5 px-4 py-2 text-capitalize mb-3 d-inline-block">${anzeigeTyp}</span>
                 <p class="card-text text-start mt-2">${formatiereTypText(rohText)}</p>
                 <hr>
-                <button class="btn btn-outline-danger btn-sm" onclick="oeffneAlleTypKarten()">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="oeffneAlleTypKarten()">
                     ${aktuelleSprache === 'de' ? 'Alle 18 Typ-Karten ansehen' : 'View all 18 type cards'}
                 </button>
             </div>
         </div>
-    `; // Setzt den Titel und den Inhalt des Modals basierend auf dem ausgewählten Typ und der aktuellen Sprache; fügt einen Button hinzu, um alle Typ-Karten anzuzeigen
+    `;
 
     const modalEl = document.getElementById('typModal');
     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
-} // Öffnet das Modal-Fenster für die Typ-Karte basierend auf dem englischen Typnamen
+}
 
 function oeffneAlleTypKarten() {
     const dialog = document.getElementById('typModalDialog');
-    dialog.classList.add('modal-lg'); // Fügt die Klasse "modal-lg" hinzu, um das Modal-Fenster in der größeren Größe anzuzeigen
+    dialog.classList.add('modal-lg');
 
     document.getElementById('typModalTitel').innerText = aktuelleSprache === 'de' ? 'Alle 18 Pokémon-Typen' : 'All 18 Pokémon Types';
 
@@ -1332,49 +1335,49 @@ function oeffneAlleTypKarten() {
                 </div>
             </div>
         `;
-    }); // Iteriert über alle Typ-Erklärungen und erstellt für jeden Typ eine Karte mit dem Typnamen und der Erklärung, formatiert basierend auf der aktuellen Sprache
+    });
     kartenHTML += '</div>';
 
     document.getElementById('typModalInhalt').innerHTML = kartenHTML;
 
     const modalEl = document.getElementById('typModal');
     window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
-} // Öffnet das Modal-Fenster, um alle 18 Typ-Karten anzuzeigen, und erstellt den Inhalt basierend auf den Typ-Erklärungen und der aktuellen Sprache
+}
 
 function aktualisiereTrainerStandardOption(trainerKey) {
     if (!trainerFilter) return;
     const defaultOpt = trainerFilter.querySelector('option[value=""]');
-    if (!defaultOpt) return; // Überprüft, ob die Standardoption im Trainer-Filter existiert, bevor der Text aktualisiert wird
+    if (!defaultOpt) return;
 
     trainerFilter.setAttribute(
         'aria-label',
         aktuelleSprache === 'de' ? 'Bekannte Trainer-Teams' : 'Famous Trainer Teams'
-    ); // Setzt das ARIA-Label des Trainer-Filters basierend auf der aktuellen Sprache, um die Zugänglichkeit zu verbessern
+    );
 
-    if (trainerKey) { // Wenn ein Trainer ausgewählt ist, wird der Text der Standardoption auf "Zurück zur Übersicht" oder "Back to Overview" gesetzt
+    if (trainerKey) {
         defaultOpt.text = aktuelleSprache === 'de'
             ? 'Zurück zur Übersicht'
             : 'Back to Overview';
-    } else { // Wenn kein Trainer ausgewählt ist, wird der Text der Standardoption auf "Bekannte Trainer-Teams" oder "Famous Trainer Teams" gesetzt
+    } else {
         defaultOpt.text = aktuelleSprache === 'de'
-        ? 'Bekannte Trainer-Teams'
-        : 'Famous Trainer Teams';
-    } // Setzt den Text der Standardoption basierend auf der aktuellen Sprache und ob ein Trainer ausgewählt ist
-} // Aktualisiert die Standardoption im Trainer-Filter basierend auf der aktuellen Sprache und ob ein Trainer ausgewählt ist
+            ? 'Bekannte Trainer-Teams'
+            : 'Famous Trainer Teams';
+    }
+}
 
-function aktualisiereTrainerBanner(trainerKey) { // Aktualisiert das Banner, das Informationen über den ausgewählten Trainer anzeigt
+function aktualisiereTrainerBanner(trainerKey) {
     aktualisiereTrainerStandardOption(trainerKey);
 
     const banner = document.getElementById('trainer-banner');
     if (!banner) return;
 
-    if (!trainerKey || !trainerInfos[trainerKey]) { // Wenn kein Trainer ausgewählt ist oder keine Informationen für den ausgewählten Trainer vorhanden sind, wird das Banner ausgeblendet
+    if (!trainerKey || !trainerInfos[trainerKey]) {
         banner.classList.add('d-none');
         banner.innerHTML = '';
         return;
-    } // Wenn ein Trainer ausgewählt ist und Informationen vorhanden sind, wird das Banner mit den entsprechenden Informationen aktualisiert
+    }
 
-    const info = trainerInfos[trainerKey]; // Holt die Informationen für den ausgewählten Trainer aus dem trainerInfos-Objekt
+    const info = trainerInfos[trainerKey];
     const regionText = aktuelleSprache === 'de' ? info.region.de : info.region.en;
     const spezialText = aktuelleSprache === 'de' ? info.spezial.de : info.spezial.en;
     const zitatText = aktuelleSprache === 'de' ? info.zitat.de : info.zitat.en;
@@ -1390,7 +1393,7 @@ function aktualisiereTrainerBanner(trainerKey) { // Aktualisiert das Banner, das
             <div class="card-body d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                 <div>
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                        <h5 class="fw-bold text-danger mb-0">${info.name}</h5>
+                        <h2 class="h5 fw-bold text-danger mb-0">${info.name}</h2>
                         <span class="badge bg-secondary">Region: ${regionText}</span>
                         <span class="small text-muted">${labelSpezial}:</span> ${spezialBadge}
                     </div>
@@ -1402,22 +1405,22 @@ function aktualisiereTrainerBanner(trainerKey) { // Aktualisiert das Banner, das
                 </button>
             </div>
         </div>
-    `; // Setzt den inneren HTML-Inhalt des Banners auf die erstellte HTML-Struktur, die Informationen über den ausgewählten Trainer enthält, einschließlich Name, Region, Spezialität und Zitat; fügt einen Button hinzu, um den Filter zurückzusetzen
+    `;
     banner.classList.remove('d-none');
-} // Entfernt die Klasse "d-none", um das Banner anzuzeigen, wenn ein Trainer ausgewählt ist und Informationen vorhanden sind
+}
 
-async function ladeTrainerTeam(trainerKey) { // Lädt das Team eines ausgewählten Trainers basierend auf dem Trainer-Key
-    aktuellerLadeVorgang++; // Erhöht den Zähler für den aktuellen Ladevorgang, um sicherzustellen, dass nur die neuesten Daten angezeigt werden
+async function ladeTrainerTeam(trainerKey) {
+    const vorgangId = ++aktuellerLadeVorgang;
     aktualisiereTrainerBanner(trainerKey);
 
-    if (!trainerKey) { // Wenn kein Trainer ausgewählt ist, wird die Generation erneut geladen, um zur Übersicht zurückzukehren
+    if (!trainerKey) {
         ladeGeneration(genFilter ? genFilter.value : '1');
         return;
-    } // Wenn ein Trainer ausgewählt ist, wird das Team des Trainers geladen und angezeigt
+    }
 
     kartenRaster.innerHTML = '<div class="col-12 text-center p-5"><span class="spinner-border text-danger" role="status"></span></div>';
 
-    try { // try-Block, um Fehler beim Laden des Trainer-Teams abzufangen
+    try {
         const ids = trainerTeams[trainerKey] || [];
 
         const teamListe = await Promise.all(ids.map(async (id) => {
@@ -1432,16 +1435,20 @@ async function ladeTrainerTeam(trainerKey) { // Lädt das Team eines ausgewählt
             pokemon.nameDE = deObj ? deObj.name : pokemon.name;
             pokemon.deName = pokemon.nameDE;
             pokemon.evolutionUrl = speciesDaten.evolution_chain.url;
-            return pokemon; // Gibt die vollständigen Pokémon-Daten zurück, einschließlich der deutschen und englischen Namen sowie der Evolutionskette-URL
-        })); // Lädt die Daten für jedes Pokémon im Team des Trainers asynchron und fügt die deutschen Namen und Evolutionsketten-URLs hinzu
+            return pokemon;
+        }));
 
-        aktuellePokemonDaten = teamListe; // Aktualisiert die globale Variable mit den geladenen Pokémon-Daten des Trainer-Teams
-        zeigePokemon(teamListe); // Zeigt die geladenen Pokémon-Daten des Trainer-Teams im Raster an
+        if (vorgangId !== aktuellerLadeVorgang) return;
+
+        aktuellePokemonDaten = teamListe;
+        zeigePokemon(teamListe);
     } catch (fehler) {
         console.error('Fehler beim Laden des Trainer-Teams:', fehler);
-        kartenRaster.innerHTML = `<p class="text-danger text-center">${aktuelleSprache === 'de' ? 'Fehler beim Laden des Teams.' : 'Error loading team.'}</p>`;
-    } // Fehlerbehandlung, falls das Laden des Trainer-Teams fehlschlägt; zeigt eine Fehlermeldung im Raster an
-} // Lädt das Team eines ausgewählten Trainers basierend auf dem Trainer-Key
+        if (vorgangId === aktuellerLadeVorgang) {
+            kartenRaster.innerHTML = `<p class="text-danger text-center">${aktuelleSprache === 'de' ? 'Fehler beim Laden des Teams.' : 'Error loading team.'}</p>`;
+        }
+    }
+}
 
 // --- Event Listener ---
 typFilter.addEventListener('change', datenFilternUndSortieren);
@@ -1450,7 +1457,7 @@ sortierButton.addEventListener('click', () => {
     alphabetischSortiert = !alphabetischSortiert;
     aktualisiereSortierButtonText();
     datenFilternUndSortieren();
-}); // Wechselt den Sortiermodus zwischen alphabetisch und nach ID, aktualisiert den Text des Sortier-Buttons und filtert und sortiert die Pokémon-Daten erneut
+});
 
 genFilter.addEventListener('change', (event) => {
     suchfeld.value = '';
@@ -1458,28 +1465,40 @@ genFilter.addEventListener('change', (event) => {
     if (trainerFilter) trainerFilter.value = '';
     aktualisiereTrainerBanner('');
     ladeGeneration(event.target.value);
-}); // Lädt die ausgewählte Generation, setzt das Suchfeld und die Filter zurück und aktualisiert das Trainer-Banner, wenn der Generation-Filter geändert wird
+});
 
 spracheFilter.addEventListener('change', (event) => {
     aktuelleSprache = event.target.value;
     aktualisiereFilterSprache();
     datenFilternUndSortieren();
-}); // Aktualisiert die aktuelle Sprache, übersetzt die Filter-Elemente und filtert und sortiert die Pokémon-Daten erneut, wenn der Sprachfilter geändert wird
+});
 
 if (trainerFilter) {
     trainerFilter.addEventListener('change', (e) => {
         ladeTrainerTeam(e.target.value);
-    }); // Lädt das Team des ausgewählten Trainers, wenn der Trainer-Filter geändert wird
-} // Lädt das Team des ausgewählten Trainers, wenn der Trainer-Filter geändert wird
+    });
+}
+
+// Tooltips erst beim Hovern erstellen – spart Rechenzeit beim Seitenaufbau
+kartenRaster.addEventListener('mouseover', (event) => {
+    const ziel = event.target.closest('[data-bs-toggle="tooltip"]');
+    if (ziel && !window.bootstrap.Tooltip.getInstance(ziel)) {
+        const tooltip = new window.bootstrap.Tooltip(ziel, {
+            delay: { show: 0, hide: 50 },
+            trigger: 'hover'
+        });
+        tooltip.show();
+    }
+});
 
 const pokemonModalEl = document.getElementById('pokemonModal');
 if (pokemonModalEl) {
     pokemonModalEl.addEventListener('hidden.bs.modal', () => {
         if (letztesFokusElement && document.body.contains(letztesFokusElement)) {
             letztesFokusElement.focus();
-        } // Stellt den Fokus auf das zuletzt fokussierte Element zurück, wenn das Pokémon-Modal geschlossen wird, um die Benutzerfreundlichkeit zu verbessern
-    }); // Stellt den Fokus auf das zuletzt fokussierte Element zurück, wenn das Pokémon-Modal geschlossen wird, um die Benutzerfreundlichkeit zu verbessern
-} // Stellt den Fokus auf das zuletzt fokussierte Element zurück, wenn das Pokémon-Modal geschlossen wird, um die Benutzerfreundlichkeit zu verbessern
+        }
+    });
+}
 
 // Applikation starten
-ladeGeneration('1'); // Lädt die erste Generation (Kanto) beim Start der Anwendung, um die Pokémon-Daten anzuzeigen
+ladeGeneration('1');
