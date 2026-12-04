@@ -255,15 +255,33 @@ const trainerInfos = { // Steckbriefe, Regionen, Spezialtypen & Zitate der Train
     } // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
 }; // Steckbriefe, Regionen, Spezialtypen & Zitate der Trainer (DE & EN)
 
-// --- Generation laden ---
-async function ladeGeneration(genId) { // Lädt die Pokémon-Daten der ausgewählten Generation
-    statusMeldung.innerText = aktuelleSprache === 'de' ? 'Lade Daten... Das kann kurz dauern.' : 'Loading data... Please wait.';
-    kartenRaster.innerHTML = ''; // Alte Karten entfernen, während die neuen geladen werden
-    let limit = 0; let offset = 0; // Standardwerte für die API-Anfrage
+let aktuellerLadeVorgang = 0;
 
-    switch (genId) { // switch-Case für die Generationen (DE & EN), genId = 1-9, limit = Anzahl Pokémon, offset = Startindex
-        case '1': limit = 151; offset = 0; break; // limit für die Anzahl der Pokémon in der Generation, offset für den Startindex in der API
-        case '2': limit = 100; offset = 151; break; 
+async function ladePokemonDetails(pokemonListe) {
+    return Promise.all(pokemonListe.map(async pokemon => {
+        const basisAntwort = await fetch(pokemon.url);
+        const basisDaten = await basisAntwort.json();
+
+        const artAntwort = await fetch(basisDaten.species.url);
+        const artDaten = await artAntwort.json();
+
+        const deName = artDaten.names.find(n => n.language.name === 'de');
+        basisDaten.nameEN = basisDaten.name;
+        basisDaten.nameDE = deName ? deName.name : basisDaten.name;
+        basisDaten.evolutionUrl = artDaten.evolution_chain.url;
+        return basisDaten;
+    }));
+}
+
+async function ladeGeneration(genId) {
+    const vorgangId = ++aktuellerLadeVorgang;
+    statusMeldung.innerText = aktuelleSprache === 'de' ? 'Lade Daten...' : 'Loading data...';
+    kartenRaster.innerHTML = '';
+    let limit = 0; let offset = 0;
+
+    switch (genId) {
+        case '1': limit = 151; offset = 0; break;
+        case '2': limit = 100; offset = 151; break;
         case '3': limit = 135; offset = 251; break;
         case '4': limit = 107; offset = 386; break;
         case '5': limit = 156; offset = 493; break;
@@ -271,41 +289,41 @@ async function ladeGeneration(genId) { // Lädt die Pokémon-Daten der ausgewäh
         case '7': limit = 88; offset = 721; break;
         case '8': limit = 96; offset = 809; break;
         case '9': limit = 120; offset = 905; break;
-    } // switch-Case für die Generationen (DE & EN), genId = 1-9, limit = Anzahl Pokémon, offset = Startindex
+    }
 
-    try { // try für die API-Anfrage, um Fehler abzufangen
+    try {
         const antwort = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
-        if (!antwort.ok) { // Prüft, ob die Antwort der API erfolgreich war
-            throw new Error(`HTTP-Fehler: ${antwort.status}`); // Wirft einen Fehler, wenn die Antwort nicht erfolgreich war
-        } // Prüft, ob die Antwort der API erfolgreich war
+        if (!antwort.ok) {
+            throw new Error(`HTTP-Fehler: ${antwort.status}`);
+        }
 
-        const daten = await antwort.json(); // Wandelt die Antwort in JSON um
-        if (!daten || !Array.isArray(daten.results)) { // Prüft, ob die Daten gültig sind
-            throw new Error('Ungültige JSON-Daten.'); // Wirft einen Fehler, wenn die Daten ungültig sind
-        } // Prüft, ob die Daten gültig sind
-        const detailAnfragen = daten.results.map(async pokemon => { // mappt die Ergebnisse der API-Anfrage auf eine neue Funktion, die die Details jedes Pokémon abruft
-            const basisAntwort = await fetch(pokemon.url); // Ruft die Basisdaten jedes Pokémon ab
-            const basisDaten = await basisAntwort.json(); // Wandelt die Basisdaten in JSON um
+        const daten = await antwort.json();
+        if (!daten || !Array.isArray(daten.results)) {
+            throw new Error('Ungültige JSON-Daten.');
+        }
 
-            const artAntwort = await fetch(basisDaten.species.url); // Ruft die Art-Daten jedes Pokémon ab
-            const artDaten = await artAntwort.json(); // Wandelt die Art-Daten in JSON um
+        // Schritt 1: Erste 16 Pokémon sofort laden und anzeigen (schneller LCP)
+        const ersteGruppe = await ladePokemonDetails(daten.results.slice(0, 16));
+        if (vorgangId !== aktuellerLadeVorgang) return;
 
-            const deName = artDaten.names.find(n => n.language.name === 'de'); // Sucht den deutschen Namen in den Art-Daten
+        aktuellePokemonDaten = ersteGruppe;
+        statusMeldung.innerText = '';
+        datenFilternUndSortieren();
 
-            basisDaten.nameEN = basisDaten.name; // Speichert den englischen Namen in den Basisdaten
-            basisDaten.nameDE = deName ? deName.name : basisDaten.name; // Speichert den deutschen Namen in den Basisdaten, falls vorhanden, sonst den englischen Namen
-            basisDaten.evolutionUrl = artDaten.evolution_chain.url; // Speichert die URL der Evolutionskette in den Basisdaten
+        // Schritt 2: Restliche Pokémon im Hintergrund nachladen
+        if (daten.results.length > 16) {
+            const restGruppe = await ladePokemonDetails(daten.results.slice(16));
+            if (vorgangId !== aktuellerLadeVorgang) return;
 
-            return basisDaten; // Gibt die Basisdaten zurück, die nun den deutschen Namen und die Evolutionskette enthalten
-        }); // mappt die Ergebnisse der API-Anfrage auf eine neue Funktion, die die Details jedes Pokémon abruft
-
-        aktuellePokemonDaten = await Promise.all(detailAnfragen); // Wartet, bis alle Detailanfragen abgeschlossen sind und speichert die Ergebnisse in der globalen Variable
-        statusMeldung.innerText = ''; // Leert die Statusmeldung, da die Daten erfolgreich geladen wurden
-        datenFilternUndSortieren(); // Ruft die Funktion auf, die die Daten filtert und sortiert, um sie anzuzeigen
-    } catch (fehler) { // catch für Fehler bei der API-Anfrage
-        statusMeldung.innerText = aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading data.';
-    } // catch für Fehler bei der API-Anfrage
-} // Lädt die Pokémon-Daten der ausgewählten Generation
+            aktuellePokemonDaten = [...ersteGruppe, ...restGruppe];
+            datenFilternUndSortieren();
+        }
+    } catch (fehler) {
+        if (vorgangId === aktuellerLadeVorgang) {
+            statusMeldung.innerText = aktuelleSprache === 'de' ? 'Fehler beim Laden.' : 'Error loading data.';
+        }
+    }
+}
 
 // --- Karten anzeigen ---
 function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
