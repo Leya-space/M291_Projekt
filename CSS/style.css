@@ -2,13 +2,13 @@
 
 /* --- Klassischer Pokémon-Schriftzug (Gelb mit blauem Rand) --- */
 .pokemon-titel {
-    color: #ffd41f !important; /* Leicht aufgehelltes Pokémon-Gelb für > 3:1 Kontrast auf Rot */
+    color: #ffcb05 !important; /* Original Pokémon Gelb (überschreibt das Bootstrap-Weiß) */
     font-weight: 900;
     letter-spacing: -2px;
     font-size: 2rem;
 
     /* Die blaue Umrandung */
-    -webkit-text-stroke: 1.5px #3b4cca; /* Original Pokémon-Blau */
+    -webkit-text-stroke: 1.5px #3b4cca; /* Original Pokémon Blau */
 
     /* Harter Schatten nach unten rechts für den 3D-Look */
     text-shadow: 3px 3px 0 #3b4cca;
@@ -119,39 +119,37 @@
     transform: translateX(260%) skewX(-25deg);
 }
 
-/* --- Typ-Farben (WCAG-AA-konformer Kontrast >= 4,5:1 für alle 18 Typen) --- */
+/* --- Typ-Farben (Originale Pokémon-Farben mit weißer Schrift) --- */
 .typ-badge {
     display: inline-block;
     padding: 5px 12px;
     border-radius: 20px;
     font-size: 12px;
+    color: white;
     margin: 2px;
     font-weight: bold;
-    color: #1a1a1a;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
 }
 
-/* Helle & mittlere Typen: dunkle Schrift für klaren Kontrast */
-.typ-grass    { background-color: #78C850; color: #1a1a1a; }
-.typ-fire     { background-color: #F08030; color: #1a1a1a; }
-.typ-water    { background-color: #6890F0; color: #1a1a1a; }
-.typ-electric { background-color: #F8D030; color: #1a1a1a; }
-.typ-ice      { background-color: #98D8D8; color: #1a1a1a; }
-.typ-ground   { background-color: #E0C068; color: #1a1a1a; }
-.typ-flying   { background-color: #A890F0; color: #1a1a1a; }
-.typ-psychic  { background-color: #F85888; color: #1a1a1a; }
-.typ-bug      { background-color: #A8B820; color: #1a1a1a; }
-.typ-rock     { background-color: #B8A038; color: #1a1a1a; }
-.typ-steel    { background-color: #B8B8D0; color: #1a1a1a; }
-.typ-fairy    { background-color: #EE99AC; color: #1a1a1a; }
-.typ-normal   { background-color: #A8A878; color: #1a1a1a; }
-.typ-default  { background-color: #A8A878; color: #1a1a1a; }
-
-/* Dunkle Typen: weiße Schrift für klaren Kontrast */
-.typ-fighting { background-color: #C03028; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
-.typ-poison   { background-color: #A040A0; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
-.typ-ghost    { background-color: #705898; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
-.typ-dragon   { background-color: #7038F8; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
-.typ-dark     { background-color: #705848; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
+.typ-grass    { background-color: #78C850; }
+.typ-fire     { background-color: #F08030; }
+.typ-water    { background-color: #6890F0; }
+.typ-electric { background-color: #F8D030; }
+.typ-ice      { background-color: #98D8D8; }
+.typ-fighting { background-color: #C03028; }
+.typ-poison   { background-color: #A040A0; }
+.typ-ground   { background-color: #E0C068; }
+.typ-flying   { background-color: #A890F0; }
+.typ-psychic  { background-color: #F85888; }
+.typ-bug      { background-color: #A8B820; }
+.typ-rock     { background-color: #B8A038; }
+.typ-ghost    { background-color: #705898; }
+.typ-dragon   { background-color: #7038F8; }
+.typ-dark     { background-color: #705848; }
+.typ-steel    { background-color: #B8B8D0; }
+.typ-fairy    { background-color: #EE99AC; }
+.typ-normal   { background-color: #A8A878; }
+.typ-default  { background-color: #A8A878; }
 
 /* --- Interaktive Typ-Buttons (Hover- & barrierefreier Fokus-Effekt) --- */
 .typ-badge-btn {

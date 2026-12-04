@@ -256,6 +256,27 @@ const trainerInfos = {
     }
 };
 
+// Zwischenspeicher für API-Antworten (verhindert doppelte Anfragen bei Vergleichen & Wechseln)
+const apiCache = new Map();
+
+function fetchJsonGecacht(url) {
+    if (!apiCache.has(url)) {
+        const anfrage = fetch(url)
+            .then(antwort => {
+                if (!antwort.ok) {
+                    throw new Error(`HTTP-Fehler: ${antwort.status}`);
+                }
+                return antwort.json();
+            })
+            .catch(fehler => {
+                apiCache.delete(url);
+                throw fehler;
+            });
+        apiCache.set(url, anfrage);
+    }
+    return apiCache.get(url);
+}
+
 // --- E3 & Performance: Gestaffeltes Laden der Generationen ---
 let aktuellerLadeVorgang = 0;
 
@@ -785,12 +806,17 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
     const container = document.getElementById(seite === 'links' ? 'modalLinks' : 'modalRechts');
     container.innerHTML = '<div class="p-5 text-center"><span class="spinner-border text-danger" role="status"></span></div>';
 
-    try {
-        const antwort = await fetch(`https://pokeapi.co/api/v2/pokemon/${suchNameAPI}`);
-        const pokemon = await antwort.json();
+try {
+        const pokemon = await fetchJsonGecacht(`https://pokeapi.co/api/v2/pokemon/${suchNameAPI}`);
 
-        const speciesAntwort = await fetch(pokemon.species.url);
-        const speciesDaten = await speciesAntwort.json();
+        // Species, Fähigkeiten, Attacken (5) und Typen gleichzeitig statt nacheinander laden
+        const limitierteAttacken = pokemon.moves.slice(0, 5);
+        const [speciesDaten, abilityDatenListe, moveDatenListe, typDatenListe] = await Promise.all([
+            fetchJsonGecacht(pokemon.species.url),
+            Promise.all(pokemon.abilities.map(f => fetchJsonGecacht(f.ability.url))),
+            Promise.all(limitierteAttacken.map(m => fetchJsonGecacht(m.move.url))),
+            Promise.all(pokemon.types.map(t => fetchJsonGecacht(t.type.url)))
+        ]);
 
         const deObj = speciesDaten.names.find(n => n.language.name === 'de');
         const anzeigeName = aktuelleSprache === 'de' && deObj ? deObj.name : speciesDaten.name;
@@ -805,10 +831,6 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
         const aktuelleVariante = varianten.find(v => v.pokemon.name === pokemon.name);
         const aktuellesFormLabel = varianten.length > 1
             ? formatiereFormLabel(pokemon.name, speciesDaten.name, Boolean(aktuelleVariante && aktuelleVariante.is_default))
-            : '';
-
-        const formBadgeHTML = aktuellesFormLabel
-            ? `<div class="mb-2"><span class="badge ${aktuelleVariante && aktuelleVariante.is_default ? 'bg-dark' : 'bg-danger'}">${aktuellesFormLabel}</span></div>`
             : '';
 
         // Typ-Badges direkt im Modal anzeigen (wichtig für Formen mit geänderten Typen wie Burmadame)
@@ -948,11 +970,10 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
             </div>
         `;
 
-        // Fähigkeiten
+        // Fähigkeiten (aus bereits parallel geladenen Daten)
         let faehigkeitenHTML = '<ul class="list-group list-group-flush">';
-        for (let f of pokemon.abilities) {
-            const abilityAntwort = await fetch(f.ability.url);
-            const abilityDaten = await abilityAntwort.json();
+        pokemon.abilities.forEach((f, i) => {
+            const abilityDaten = abilityDatenListe[i];
             const langObj = abilityDaten.names.find(n => n.language.name === aktuelleSprache);
             const anzeigeFaehigkeit = langObj ? langObj.name : f.ability.name.replace('-', ' ');
             const descObj = abilityDaten.flavor_text_entries.find(entry => entry.language.name === aktuelleSprache);
@@ -964,18 +985,16 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
                     <strong class="text-capitalize">${anzeigeFaehigkeit}${versteckt}</strong><br>
                     <small class="text-muted">${anzeigeDesc}</small>
                 </li>`;
-        }
+        });
         faehigkeitenHTML += '</ul>';
 
-        // Attacken (Auswahl von 5)
+        // Attacken (Auswahl von 5, aus bereits parallel geladenen Daten)
         let attackenHTML = '<ul class="list-group list-group-flush">';
-        const limitierteAttacken = pokemon.moves.slice(0, 5);
         if (limitierteAttacken.length === 0) {
             attackenHTML += `<li class="list-group-item text-muted">${aktuelleSprache === 'de' ? 'Keine Attacken gefunden.' : 'No moves found.'}</li>`;
         } else {
-            for (let m of limitierteAttacken) {
-                const moveAntwort = await fetch(m.move.url);
-                const moveDaten = await moveAntwort.json();
+            limitierteAttacken.forEach((m, i) => {
+                const moveDaten = moveDatenListe[i];
                 const langObjMove = moveDaten.names.find(n => n.language.name === aktuelleSprache);
                 const anzeigeMoveName = langObjMove ? langObjMove.name : m.move.name.replace('-', ' ');
                 const power = moveDaten.power ? moveDaten.power : '-';
@@ -992,22 +1011,20 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
                             ${aktuelleSprache === 'de' ? 'Genauigkeit' : 'Accuracy'}: ${accuracy}
                         </small>
                     </li>`;
-            }
+            });
         }
         attackenHTML += '</ul>';
 
-        // Stärken & Schwächen
+        // Stärken & Schwächen (aus bereits parallel geladenen Daten)
         const schwaechenSet = new Set();
         const resistenzenSet = new Set();
         const staerkenSet = new Set();
-        for (let t of pokemon.types) {
-            const typAntwort = await fetch(t.type.url);
-            const typDaten = await typAntwort.json();
+        typDatenListe.forEach(typDaten => {
             typDaten.damage_relations.double_damage_from.forEach(x => schwaechenSet.add(x.name));
             typDaten.damage_relations.half_damage_from.forEach(x => resistenzenSet.add(x.name));
             typDaten.damage_relations.no_damage_from.forEach(x => resistenzenSet.add(x.name));
             typDaten.damage_relations.double_damage_to.forEach(x => staerkenSet.add(x.name));
-        }
+        });
         resistenzenSet.forEach(res => schwaechenSet.delete(res));
 
         const baueTypListe = (typSet) => {
@@ -1041,7 +1058,6 @@ async function ladePokemonInPanel(suchNameAPI, seite) {
         container.innerHTML = `
             <div class="text-center position-relative">
                 <h3 class="fw-bold text-capitalize fs-4 mb-1" tabindex="-1">${anzeigeName}</h3>
-                ${formBadgeHTML}
                 <div class="d-flex align-items-center justify-content-center mb-2" style="height: 180px;">
                     <img src="${bildUrl}" decoding="async" alt="${anzeigeName}${aktuellesFormLabel ? ' – ' + aktuellesFormLabel : ''}" class="img-fluid mh-100">
                 </div>
