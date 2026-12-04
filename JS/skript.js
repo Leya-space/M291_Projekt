@@ -1407,6 +1407,7 @@ function aktualisiereTrainerBanner(trainerKey) { // Aktualisiert das Banner, das
 } // Entfernt die Klasse "d-none", um das Banner anzuzeigen, wenn ein Trainer ausgewählt ist und Informationen vorhanden sind
 
 async function ladeTrainerTeam(trainerKey) { // Lädt das Team eines ausgewählten Trainers basierend auf dem Trainer-Key
+    aktuellerLadeVorgang++; // Erhöht den Zähler für den aktuellen Ladevorgang, um sicherzustellen, dass nur die neuesten Daten angezeigt werden
     aktualisiereTrainerBanner(trainerKey);
 
     if (!trainerKey) { // Wenn kein Trainer ausgewählt ist, wird die Generation erneut geladen, um zur Übersicht zurückzukehren
