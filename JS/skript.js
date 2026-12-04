@@ -334,9 +334,8 @@ function zeigePokemon(pokemonListe) { // Zeigt die Pokémon-Karten im Raster an
 
     const textZurueck = aktuelleSprache === 'de' ? 'Zurück' : 'Back'; // Text für den Zurück-Button auf der Rückseite der Karte
 
-    pokemonListe.forEach(pokemon => { // Iteriert über jedes Pokémon in der Liste
-        const spalte = document.createElement('div'); // Erstellt eine neue Spalte für das Raster
-        spalte.className = 'col'; // Fügt die Klasse 'col' hinzu, um die Spalte im Raster anzuzeigen
+   pokemonListe.forEach((pokemon, index) => { // Iteriert über jedes Pokémon in der Liste
+    const bildLadeAttribut = index >= 8 ? 'loading="lazy"' : 'fetchpriority="high"'; // Lazy loading für Bilder, die nicht sofort sichtbar sind
 
         const bildUrl = pokemon.sprites.other['official-artwork'].front_default; // Ruft die URL des offiziellen Artworks des Pokémon ab
         const anzeigeName = aktuelleSprache === 'de' 
