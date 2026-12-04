@@ -1491,14 +1491,25 @@ kartenRaster.addEventListener('mouseover', (event) => {
     }
 });
 
-const pokemonModalEl = document.getElementById('pokemonModal');
-if (pokemonModalEl) {
-    pokemonModalEl.addEventListener('hidden.bs.modal', () => {
-        if (letztesFokusElement && document.body.contains(letztesFokusElement)) {
-            letztesFokusElement.focus();
+['pokemonModal', 'typModal'].forEach(modalId => {
+    const modalEl = document.getElementById(modalId);
+    if (!modalEl) return;
+
+    // Fokus entfernen, BEVOR Bootstrap aria-hidden="true" setzt (verhindert Konsolen-Warnung)
+    modalEl.addEventListener('hide.bs.modal', () => {
+        if (modalEl.contains(document.activeElement)) {
+            document.activeElement.blur();
         }
     });
-}
+
+    if (modalId === 'pokemonModal') {
+        modalEl.addEventListener('hidden.bs.modal', () => {
+            if (letztesFokusElement && document.body.contains(letztesFokusElement)) {
+                letztesFokusElement.focus();
+            }
+        });
+    }
+});
 
 // Applikation starten
 ladeGeneration('1');
