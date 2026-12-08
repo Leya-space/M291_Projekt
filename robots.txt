@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leya-space.github.io/M291_Projekt/sitemap.xml
